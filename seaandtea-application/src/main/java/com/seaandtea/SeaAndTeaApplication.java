@@ -1,5 +1,6 @@
 package com.seaandtea;
 
+import org.springframework.boot.ApplicationContextFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.autoconfigure.domain.EntityScan;
@@ -15,7 +16,10 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 public class SeaAndTeaApplication {
     
     public static void main(String[] args) {
-        SpringApplication.run(SeaAndTeaApplication.class, args);
+        SpringApplication application = new SpringApplication(SeaAndTeaApplication.class);
+        application.setApplicationContextFactory(
+                ApplicationContextFactory.ofContextClass(EarlyBindServletWebServerApplicationContext.class));
+        application.run(args);
     }
 }
 

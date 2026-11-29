@@ -29,7 +29,9 @@ spring:
   
   jpa:
     hibernate:
-      ddl-auto: update
+      # Liquibase owns the schema. Hibernate ddl-auto update runs DDL before
+      # Tomcat binds, and that misses Vercel's startup timeout.
+      ddl-auto: none
     show-sql: ${SHOW_SQL:true}
     properties:
       hibernate:
