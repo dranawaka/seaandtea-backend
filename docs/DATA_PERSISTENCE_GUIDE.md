@@ -17,10 +17,9 @@ Your database schema is managed by Flyway migrations, which:
 - ✅ **Are versioned** - Track what changes have been applied
 - ✅ **Are safe to re-run** - Won't duplicate or overwrite existing data
 
-### 3. **Railway Database**
-- **Persistent Storage**: Railway PostgreSQL databases persist data independently of your application
-- **No Data Loss**: Even if your application crashes or restarts, the database remains intact
-- **Automatic Backups**: Railway provides automatic database backups
+### 3. **Production Database**
+- **Persistent Storage**: The production PostgreSQL database persists independently of the application
+- **No Data Loss**: Even if the application crashes or restarts, the database remains intact
 
 ## 📋 **Current Configuration**
 
@@ -34,28 +33,20 @@ spring:
     enabled: true         # ✅ SAFE - Uses migrations for schema changes
 ```
 
-### `application-railway.yml` (Railway Production)
-```yaml
-spring:
-  jpa:
-    hibernate:
-      ddl-auto: update    # ✅ SAFE - Only adds new columns, doesn't delete
-  flyway:
-    enabled: true         # ✅ SAFE - Uses migrations for schema changes
-```
+Production uses the same `application.yml`. Schema changes go through Liquibase, and `ddl-auto` is `none`.
 
 ## 🛡️ **Why Data is Protected**
 
 1. **Hibernate `validate` mode**: Only checks if the database schema matches your entity classes
 2. **Flyway migrations**: Handle all schema changes safely without data loss
-3. **Railway persistence**: Database exists independently of your application
+3. **Production database**: It exists independently of the application
 4. **No `DROP` statements**: Your migrations only use `CREATE IF NOT EXISTS`
 
 ## 🔍 **Verification Commands**
 
 ### Check Database Schema
 ```sql
--- Connect to your Railway database
+-- Connect to the production database
 -- List all tables
 \dt
 
@@ -94,7 +85,7 @@ Your current migrations are safe:
 **WARNING**: Only use this if you intentionally want to start fresh:
 
 ```sql
--- Connect to Railway database
+-- Connect to the production database
 -- Drop all tables (WILL DELETE ALL DATA)
 DROP SCHEMA public CASCADE;
 CREATE SCHEMA public;
@@ -108,13 +99,11 @@ CREATE SCHEMA public;
 - **Your data is 100% safe** when the application shuts down
 - **Hibernate won't delete anything** (using `validate` mode)
 - **Flyway handles schema changes** safely without data loss
-- **Railway database persists** independently of your application
+- **The production database persists** independently of the application
 - **No configuration changes needed** - everything is already safe!
 
 ## 🔗 **Related Files**
 
 - `src/main/resources/application.yml` - Common configuration
-- `src/main/resources/application-dev.yml` - Development configuration
-- `src/main/resources/application-railway.yml` - Railway production configuration
-- `src/main/resources/db/migration/` - Safe schema migrations
-- `railway.json` - Railway deployment configuration
+- `src/main/resources/application-local.yml` - Local profile
+- `Dockerfile` - Vercel container build

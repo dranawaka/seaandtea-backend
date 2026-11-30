@@ -91,20 +91,23 @@ app:
 # Common Server Configuration
 server:
   port: ${PORT:8080}
-  # Honor X-Forwarded-Proto so Google and Facebook redirect URIs stay https behind Railway.
+  # Honor X-Forwarded-Proto so Google and Facebook redirect URIs stay https behind Vercel.
   forward-headers-strategy: framework
 
 
 # Actuator configuration
+# /actuator/health stays public so load balancers can read the aggregate status.
+# Database, disk, and other component details are only included for ROLE_ADMIN.
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health
   endpoint:
     health:
-      show-details: always
-      show-components: always
+      show-details: when-authorized
+      show-components: when-authorized
+      roles: ADMIN
   health:
     mail:
       enabled: false

@@ -185,18 +185,9 @@ mvn clean package
 
 ## 🚀 Deployment
 
-### Railway Deployment
+### Vercel
 
-```bash
-# Deploy to Railway
-railway up
-
-# Monitor deployment
-railway logs
-
-# Open the application
-railway open
-```
+The API is the `seaandtea-api` container project. Production is `https://seaandtea-api.vercel.app`. Vercel builds `Dockerfile` on each push to `main`.
 
 ### Traditional Deployment
 

@@ -1071,12 +1071,12 @@ class GuideServiceTest {
 ## 🚀 Deployment
 
 ### Cloud Deployment
-The application is configured for deployment on Railway with the following setup:
+The API runs as a Vercel container (`seaandtea-api`):
 
-- **Database**: PostgreSQL on Railway
-- **Build System**: Maven with Nixpacks
+- **Database**: PostgreSQL (connection from Vercel environment variables)
+- **Build System**: Maven inside `Dockerfile`
 - **Runtime**: Java 17
-- **Configuration**: Environment-based with production profile
+- **Configuration**: `application.yml` plus Vercel environment variables
 
 ### Local Development
 For local development, ensure you have:
@@ -1084,8 +1084,8 @@ For local development, ensure you have:
 - Maven 3.6+
 - PostgreSQL database
 
-### Railway Configuration
-The application uses `railway.json`, `railway.toml`, and `nixpacks.toml` for deployment configuration.
+### Vercel Configuration
+Vercel builds `Dockerfile` for the `seaandtea-api` project. Production is `https://seaandtea-api.vercel.app`.
 
 ## 📊 Monitoring & Logging
 

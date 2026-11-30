@@ -39,7 +39,7 @@ logging:
     org.hibernate.type.descriptor.sql.BasicBinder: TRACE  # ✅ Parameter values
 ```
 
-### **Railway Production Profile (`application-railway.yml`)**
+### **Production**
 ```yaml
 logging:
   level:
@@ -104,7 +104,7 @@ logging:
     org.springframework.web: DEBUG
 ```
 
-### **Production (Railway)**
+### **Production**
 ```yaml
 logging:
   level:

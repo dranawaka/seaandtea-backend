@@ -13,7 +13,6 @@ public final class AllowedOrigins {
             "https://www.seaandtea.com",
             "https://seaandtea.com",
             "https://*.vercel.app",
-            "https://*.railway.app",
             "https://*.onrender.com"
     );
 

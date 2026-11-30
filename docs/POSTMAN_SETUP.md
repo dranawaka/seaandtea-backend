@@ -10,14 +10,14 @@ This guide will help you set up Postman to test the Sea & Tea Tours Backend API.
    - Import `Sea_Tea_Tours_API.postman_collection.json`
 
 2. **Import Environment Files:**
-   - Import `Sea_Tea_Tours_Environment.postman_environment.json` (Railway Production)
+   - Import `Sea_Tea_Tours_Environment.postman_environment.json` (Vercel Production)
    - Import `Sea_Tea_Tours_Local.postman_environment.json` (Local Development)
 
 ## 🌍 Environment Setup
 
-### Railway Production Environment
-- **Name:** Sea & Tea Tours - Railway Production
-- **Base URL:** `https://your-railway-domain.railway.app/api/v1`
+### Vercel Production Environment
+- **Name:** Sea & Tea Tours - Vercel Production
+- **Base URL:** `https://seaandtea-api.vercel.app/api/v1`
 - **Use this for:** Testing the deployed application
 
 ### Local Development Environment
@@ -36,7 +36,7 @@ This guide will help you set up Postman to test the Sea & Tea Tours Backend API.
 
 ## 🚀 Quick Start
 
-1. **Select Environment:** Choose "Sea & Tea Tours - Railway Production"
+1. **Select Environment:** Choose "Sea & Tea Tours - Vercel Production"
 2. **Test Health Endpoint:** Run "Health Check" to verify API is accessible
 3. **Register User:** Use "User Registration" to create an account
 4. **Login:** Use "User Login" to get authentication token
@@ -153,7 +153,7 @@ Headers: Authorization: Bearer {{auth_token}}
 ### Environment Switching
 
 - **Local Development:** Use "Sea & Tea Tours - Local Development"
-- **Railway Production:** Use "Sea & Tea Tours - Railway Production"
+- **Vercel Production:** Use "Sea & Tea Tours - Vercel Production"
 - **Update base_url:** Modify environment variable as needed
 
 ## 📚 Additional Resources
@@ -179,4 +179,4 @@ The collection automatically:
 
 ---
 
-**Note:** Replace `your-railway-domain.railway.app` with your actual Railway domain in the environment variables.
+**Note:** The production base URL is `https://seaandtea-api.vercel.app/api/v1`.
