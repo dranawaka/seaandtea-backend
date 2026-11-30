@@ -37,9 +37,16 @@ public class NewsPostService {
     public NewsPostResponse createPost(NewsPostCreateRequest request, String authorEmail) {
         User author = userRepository.findByEmail(authorEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
+        String body = sanitizeBody(request.getBody());
+        String cover = normalizeCover(request.getCoverImageUrl());
+        if (cover == null) {
+            cover = ArticleHtmlSanitizer.firstImageSrc(body);
+        }
         NewsPost post = NewsPost.builder()
-                .title(request.getTitle())
-                .body(request.getBody())
+                .title(request.getTitle().trim())
+                .body(body)
+                .excerpt(normalizeExcerpt(request.getExcerpt()))
+                .coverImageUrl(cover)
                 .author(author)
                 .isPublished(request.getIsPublished() != null ? request.getIsPublished() : true)
                 .build();
@@ -53,10 +60,16 @@ public class NewsPostService {
         NewsPost post = newsPostRepository.findByIdWithAuthor(id)
                 .orElseThrow(() -> new ResourceNotFoundException("NewsPost", id));
         if (request.getTitle() != null && !request.getTitle().isBlank()) {
-            post.setTitle(request.getTitle());
+            post.setTitle(request.getTitle().trim());
         }
         if (request.getBody() != null) {
-            post.setBody(request.getBody());
+            post.setBody(sanitizeBody(request.getBody()));
+        }
+        if (request.getExcerpt() != null) {
+            post.setExcerpt(normalizeExcerpt(request.getExcerpt()));
+        }
+        if (request.getCoverImageUrl() != null) {
+            post.setCoverImageUrl(normalizeCover(request.getCoverImageUrl()));
         }
         if (request.getIsPublished() != null) {
             post.setIsPublished(request.getIsPublished());
@@ -169,10 +182,42 @@ public class NewsPostService {
         return author.getFirstName() + " " + author.getLastName();
     }
 
-    private String bodySummary(String body) {
-        if (body == null) return "";
-        if (body.length() <= BODY_SUMMARY_MAX_LENGTH) return body;
-        return body.substring(0, BODY_SUMMARY_MAX_LENGTH) + "...";
+    private String sanitizeBody(String raw) {
+        String body = ArticleHtmlSanitizer.sanitize(raw);
+        if (!ArticleHtmlSanitizer.hasContent(body)) {
+            throw new IllegalArgumentException("Article body is required");
+        }
+        if (ArticleHtmlSanitizer.imageCount(body) > ArticleHtmlSanitizer.MAX_IMAGES) {
+            throw new IllegalArgumentException("An article can include at most " + ArticleHtmlSanitizer.MAX_IMAGES + " images");
+        }
+        return body;
+    }
+
+    private String normalizeExcerpt(String excerpt) {
+        if (excerpt == null) return null;
+        String trimmed = excerpt.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private String normalizeCover(String cover) {
+        if (cover == null) return null;
+        String trimmed = cover.trim();
+        if (trimmed.isEmpty()) return null;
+        String lower = trimmed.toLowerCase();
+        if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
+            throw new IllegalArgumentException("Cover image must be an http or https URL");
+        }
+        return trimmed;
+    }
+
+    private String bodySummary(NewsPost post) {
+        String source = post.getExcerpt();
+        if (source == null || source.isBlank()) {
+            source = ArticleHtmlSanitizer.toPlainText(post.getBody());
+        }
+        if (source == null) return "";
+        if (source.length() <= BODY_SUMMARY_MAX_LENGTH) return source;
+        return source.substring(0, BODY_SUMMARY_MAX_LENGTH) + "...";
     }
 
     private boolean isLikedByUser(Long postId, Long userId) {
@@ -185,7 +230,9 @@ public class NewsPostService {
         return NewsPostListResponse.builder()
                 .id(post.getId())
                 .title(post.getTitle())
-                .bodySummary(bodySummary(post.getBody()))
+                .bodySummary(bodySummary(post))
+                .excerpt(post.getExcerpt())
+                .coverImageUrl(post.getCoverImageUrl())
                 .authorId(post.getAuthor().getId())
                 .authorDisplayName(authorDisplayName(post.getAuthor()))
                 .isPublished(Boolean.TRUE.equals(post.getIsPublished()))
@@ -203,6 +250,8 @@ public class NewsPostService {
                 .id(post.getId())
                 .title(post.getTitle())
                 .body(post.getBody())
+                .excerpt(post.getExcerpt())
+                .coverImageUrl(post.getCoverImageUrl())
                 .authorId(post.getAuthor().getId())
                 .authorDisplayName(authorDisplayName(post.getAuthor()))
                 .isPublished(Boolean.TRUE.equals(post.getIsPublished()))

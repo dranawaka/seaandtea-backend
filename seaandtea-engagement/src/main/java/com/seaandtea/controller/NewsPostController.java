@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/news")
 @RequiredArgsConstructor
 @Slf4j
-@Tag(name = "News & Posts", description = "Admin creates news posts; customers and guides can like and comment")
+@Tag(name = "Articles", description = "Admin publishes articles; customers and guides can like and comment")
 public class NewsPostController {
 
     private final NewsPostService newsPostService;
@@ -93,7 +93,7 @@ public class NewsPostController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    @Operation(summary = "Create news post (Admin)", description = "Create a new news post", security = @SecurityRequirement(name = "bearerAuth"))
+    @Operation(summary = "Create article (Admin)", description = "Create an article. Body is sanitized HTML.", security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses(value = {
         @ApiResponse(responseCode = "201", description = "Post created", content = @Content(schema = @Schema(implementation = NewsPostResponse.class))),
         @ApiResponse(responseCode = "400", description = "Invalid input"),

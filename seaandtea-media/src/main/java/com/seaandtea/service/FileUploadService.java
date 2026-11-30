@@ -126,6 +126,36 @@ public class FileUploadService {
         }
     }
     
+    public String uploadArticleImage(MultipartFile file, String uploaderEmail) {
+        validateImageFile(file);
+
+        try {
+            String publicId = generateArticleImagePublicId();
+            String folder = baseFolder + "/articles";
+
+            Map<String, Object> uploadParams = ObjectUtils.asMap(
+                "public_id", publicId,
+                "folder", folder,
+                "resource_type", "image",
+                "format", "webp",
+                "quality", "auto:good",
+                "fetch_format", "auto",
+                "width", 1600,
+                "crop", "limit"
+            );
+
+            Map<String, Object> uploadResult = cloudinary.uploader().upload(file.getBytes(), uploadParams);
+            String imageUrl = (String) uploadResult.get("secure_url");
+
+            log.info("Article image uploaded to Cloudinary: {} by user: {}", imageUrl, uploaderEmail);
+            return imageUrl;
+
+        } catch (IOException e) {
+            log.error("Error uploading article image", e);
+            throw new RuntimeException("Failed to upload article image");
+        }
+    }
+
     public void deleteImage(String imageUrl) {
         try {
             String publicId = extractPublicIdFromUrl(imageUrl);
@@ -174,6 +204,12 @@ public class FileUploadService {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
         String emailHash = String.valueOf(userEmail.hashCode()).replace("-", "");
         return String.format("profile_%s_%s", emailHash, timestamp);
+    }
+
+    private String generateArticleImagePublicId() {
+        String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"));
+        String uuid = UUID.randomUUID().toString().substring(0, 8);
+        return String.format("article_%s_%s", timestamp, uuid);
     }
 
     private String generateSliderImagePublicId() {

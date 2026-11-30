@@ -233,6 +233,24 @@ public class FileUploadController {
         return ResponseEntity.ok(response);
     }
 
+    @PostMapping("/article-image")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Operation(
+        summary = "Upload an article image",
+        description = "Uploads an image for an article cover or inline body image. Returns the image URL. ADMIN only.",
+        security = @SecurityRequirement(name = "bearerAuth")
+    )
+    public ResponseEntity<Map<String, String>> uploadArticleImage(
+            @Parameter(description = "Image file to upload", required = true)
+            @RequestParam("file") MultipartFile file,
+            Authentication authentication) {
+        log.info("Uploading article image by admin: {}", authentication.getName());
+        String imageUrl = fileUploadService.uploadArticleImage(file, authentication.getName());
+        Map<String, String> response = new HashMap<>();
+        response.put("imageUrl", imageUrl);
+        return ResponseEntity.ok(response);
+    }
+
     @DeleteMapping("/homepage-slider/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     @Operation(

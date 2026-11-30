@@ -21,7 +21,8 @@ Example: `http://localhost:8080/api/v1/news`
 
 ## Overview
 
-- **Admins** create and manage news posts (title, body, published flag).
+- **Admins** publish articles (title, summary, cover image, sanitized HTML body, published flag).
+- Article images upload with **POST** `/api/v1/upload/article-image` (`file` field, ADMIN). The response is `{ "imageUrl": "https://..." }`.
 - **Customers** (USER) and **Guides** (GUIDE) can view published posts, like/unlike, and comment.
 - Only **published** posts appear in the public list; unpublished posts are visible only to admins (e.g. in admin list or when opening by ID as admin).
 
@@ -88,8 +89,10 @@ Paginated response (Spring Page format):
 | Field                 | Type    | Description                                              |
 |-----------------------|---------|----------------------------------------------------------|
 | `id`                  | number  | Post ID.                                                 |
-| `title`               | string  | Post title.                                              |
-| `bodySummary`         | string  | Short summary of the body (for list/cards).              |
+| `title`               | string  | Article title.                                           |
+| `bodySummary`         | string  | Plain-text summary. Uses `excerpt` when set.             |
+| `excerpt`             | string  | Optional summary written by the editor.                  |
+| `coverImageUrl`       | string  | Optional cover image URL.                                |
 | `authorId`            | number  | Author user ID.                                         |
 | `authorDisplayName`   | string  | Author display name.                                     |
 | `isPublished`         | boolean | Whether the post is published.                           |
@@ -154,8 +157,10 @@ Authorization: Bearer <your_jwt_token>
 | Field                 | Type    | Description                                              |
 |-----------------------|---------|----------------------------------------------------------|
 | `id`                  | number  | Post ID.                                                 |
-| `title`               | string  | Post title.                                              |
-| `body`                | string  | Full post body.                                          |
+| `title`               | string  | Article title.                                           |
+| `body`                | string  | Article HTML, or older plain text.                       |
+| `excerpt`             | string  | Optional summary.                                        |
+| `coverImageUrl`       | string  | Optional cover image URL.                                |
 | `authorId`            | number  | Author user ID.                                         |
 | `authorDisplayName`   | string  | Author display name.                                     |
 | `isPublished`         | boolean | Whether the post is published.                           |
@@ -233,9 +238,11 @@ Creates a new news post. **ADMIN** only.
 
 | Field         | Type    | Required | Description                                      |
 |---------------|---------|----------|--------------------------------------------------|
-| `title`       | string  | Yes      | Post title; max **500** characters.              |
-| `body`        | string  | Yes      | Post body; max **50,000** characters.            |
-| `isPublished` | boolean | No       | Default: `true`. Set `false` for draft.          |
+| `title`          | string  | Yes      | Article title; max **500** characters.           |
+| `body`           | string  | Yes      | HTML from the editor; max **200,000** characters. Allowed tags: paragraphs, headings, lists, quotes, bold, italic, underline, links, images. |
+| `excerpt`        | string  | No       | Summary; max **500** characters.                 |
+| `coverImageUrl`  | string  | No       | http(s) cover image. If omitted, the first body image is used. |
+| `isPublished`    | boolean | No       | Default: `true`. Set `false` for draft.          |
 
 ### Example request
 
@@ -246,7 +253,9 @@ Content-Type: application/json
 
 {
   "title": "New Tour: Sunset Sail",
-  "body": "We're excited to announce our new sunset sailing experience...",
+  "excerpt": "A sunset sail along the south coast.",
+  "coverImageUrl": "https://res.cloudinary.com/example/image/upload/sail.webp",
+  "body": "<p>We're excited to announce our new sunset sailing experience.</p>",
   "isPublished": true
 }
 ```
@@ -281,9 +290,11 @@ Updates an existing post. **ADMIN** only. Send only fields you want to change.
 
 | Field         | Type    | Required | Description                                      |
 |---------------|---------|----------|--------------------------------------------------|
-| `title`       | string  | No       | New title; max **500** characters.               |
-| `body`        | string  | No       | New body; max **50,000** characters.             |
-| `isPublished` | boolean | No       | Update published state.                           |
+| `title`         | string  | No       | New title; max **500** characters.               |
+| `body`          | string  | No       | New HTML body; max **200,000** characters.       |
+| `excerpt`       | string  | No       | New summary. Send an empty string to clear it.   |
+| `coverImageUrl` | string  | No       | New cover URL. Send an empty string to clear it. |
+| `isPublished`   | boolean | No       | Update published state.                          |
 
 ### Example request
 

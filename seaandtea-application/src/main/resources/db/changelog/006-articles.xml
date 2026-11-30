@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="006-article-publishing" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="news_posts" columnName="excerpt"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="news_posts">
+            <column name="excerpt" type="VARCHAR(500)"/>
+            <column name="cover_image_url" type="VARCHAR(1000)"/>
+        </addColumn>
+    </changeSet>
+
+</databaseChangeLog>

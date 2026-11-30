@@ -15,8 +15,14 @@ public class NewsPostUpdateRequest {
     @Size(max = 500, message = "Title cannot exceed 500 characters")
     private String title;
 
-    @Size(max = 50_000, message = "Body cannot exceed 50000 characters")
+    @Size(max = 200_000, message = "Body cannot exceed 200000 characters")
     private String body;
+
+    @Size(max = 500, message = "Excerpt cannot exceed 500 characters")
+    private String excerpt;
+
+    @Size(max = 1000, message = "Cover image URL cannot exceed 1000 characters")
+    private String coverImageUrl;
 
     private Boolean isPublished;
 }

@@ -16,6 +16,8 @@ public class NewsPostListResponse {
     private Long id;
     private String title;
     private String bodySummary;
+    private String excerpt;
+    private String coverImageUrl;
     private Long authorId;
     private String authorDisplayName;
     private Boolean isPublished;
