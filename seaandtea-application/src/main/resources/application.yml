@@ -13,29 +13,37 @@ spring:
       max-request-size: 10MB
   
   datasource:
-    url: jdbc:postgresql://${DB_HOST:aws-0-us-east-1.pooler.supabase.com}:${DB_PORT:6543}/${DB_NAME:postgres}?sslmode=require&prepareThreshold=0
+    url: jdbc:postgresql://${DB_HOST:aws-0-us-east-1.pooler.supabase.com}:${DB_PORT:6543}/${DB_NAME:postgres}?sslmode=require&prepareThreshold=0&tcpKeepAlive=true
     username: ${DB_USERNAME:postgres.agehzrdlnfvzswhukuob}
     password: ${DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
     hikari:
-      connection-timeout: 30000
-      idle-timeout: 600000
-      max-lifetime: 1800000
-      maximum-pool-size: ${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE:2}
-      minimum-idle: ${SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE:0}
+      connection-timeout: 10000
+      validation-timeout: 5000
+      idle-timeout: 300000
+      max-lifetime: 600000
+      keepalive-time: 60000
+      maximum-pool-size: ${SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE:5}
+      minimum-idle: ${SPRING_DATASOURCE_HIKARI_MINIMUM_IDLE:1}
       data-source-properties:
         sslmode: require
         prepareThreshold: 0
+        tcpKeepAlive: true
   
   jpa:
     hibernate:
       # Liquibase owns the schema. Hibernate ddl-auto update runs DDL before
       # Tomcat binds, and that misses Vercel's startup timeout.
       ddl-auto: none
-    show-sql: ${SHOW_SQL:true}
+    show-sql: ${SHOW_SQL:false}
     properties:
       hibernate:
-        format_sql: ${FORMAT_SQL:true}
+        format_sql: ${FORMAT_SQL:false}
+        jdbc:
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+        default_batch_fetch_size: 20
 
   
   mail:
@@ -51,6 +59,9 @@ spring:
             enable: true
 
   liquibase:
+    # Schema is already applied in production. Running this on every cold start
+    # takes the changelog lock and adds several seconds before the API can answer.
+    enabled: ${LIQUIBASE_ENABLED:false}
     change-log: classpath:db/changelog/db.changelog-master.xml
     contexts: ${LIQUIBASE_CONTEXTS:default}
 
@@ -121,12 +132,12 @@ springdoc:
 
 things-to-do:
   seed:
-    enabled: true
+    enabled: false
   deploy-hook-url: ${THINGS_TO_DO_DEPLOY_HOOK_URL:}
 
 catalog:
   ceylon-my-dream:
-    seed: true
+    seed: false
 
 # Common Logging Configuration
 logging:
@@ -138,8 +149,8 @@ logging:
     root: INFO
     com.seaandtea: ${LOG_LEVEL:INFO}
     org.springframework.security: INFO
-    org.hibernate.SQL: ${SQL_LOG_LEVEL:INFO}
-    org.hibernate.type.descriptor.sql.BasicBinder: ${SQL_LOG_LEVEL:INFO}
+    org.hibernate.SQL: ${SQL_LOG_LEVEL:WARN}
+    org.hibernate.type.descriptor.sql.BasicBinder: ${SQL_LOG_LEVEL:WARN}
     org.springframework.web: INFO
     org.springframework.web.servlet: INFO
     com.seaandtea.interceptor: INFO

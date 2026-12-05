@@ -8,7 +8,9 @@ import com.seaandtea.entity.User.UserRole;
 import com.seaandtea.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import jakarta.persistence.Persistence;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -197,7 +199,7 @@ public class TourService {
                 pageable
         );
 
-        return tours.map(this::convertToTourListResponse);
+        return toListPage(tours);
     }
     
     @Transactional(readOnly = true)
@@ -210,11 +212,11 @@ public class TourService {
 
     @Transactional(readOnly = true)
     public List<TourListResponse> getGuideTourCards(Long guideId) {
-        return tourRepository.findActiveByGuideIdWithImages(guideId).stream()
+        List<Tour> tours = tourRepository.findActiveByGuideIdWithImages(guideId).stream()
                 .sorted(Comparator.comparing(Tour::getDurationHours, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Tour::getTitle, Comparator.nullsLast(String::compareToIgnoreCase)))
-                .map(this::convertToTourListResponse)
                 .collect(Collectors.toList());
+        return toListResponses(tours);
     }
     
     @Transactional(readOnly = true)
@@ -313,14 +315,14 @@ public class TourService {
     public Page<TourListResponse> getPopularTours(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Tour> tours = tourRepository.findMostPopularActiveTours(pageable);
-        return tours.map(this::convertToTourListResponse);
+        return toListPage(tours);
     }
     
     @Transactional(readOnly = true)
     public Page<TourListResponse> getToursByCategory(TourCategory category, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         Page<Tour> tours = tourRepository.findActiveByCategoryOrderByCreatedAtDesc(category, pageable);
-        return tours.map(this::convertToTourListResponse);
+        return toListPage(tours);
     }
     
     @Transactional(readOnly = true)
@@ -353,8 +355,20 @@ public class TourService {
         }
     }
     
+    @Transactional(readOnly = true)
     public List<TourListResponse> toListResponses(List<Tour> tours) {
-        return tours.stream().map(this::convertToTourListResponse).collect(Collectors.toList());
+        if (tours == null || tours.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, TourListStats> stats = reviewStats(tours);
+        Map<Long, String> primaryImages = primaryImageUrls(tours);
+        return tours.stream()
+                .map(tour -> convertToTourListResponse(tour, stats, primaryImages))
+                .collect(Collectors.toList());
+    }
+
+    private Page<TourListResponse> toListPage(Page<Tour> tours) {
+        return new PageImpl<>(toListResponses(tours.getContent()), tours.getPageable(), tours.getTotalElements());
     }
     
     private TourResponse convertToTourResponse(Tour tour) {
@@ -444,15 +458,9 @@ public class TourService {
         return avg != null ? BigDecimal.valueOf(avg).setScale(2, RoundingMode.HALF_UP) : BigDecimal.ZERO;
     }
 
-    private TourListResponse convertToTourListResponse(Tour tour) {
-        String primaryImageUrl = null;
-        if (tour.getImages() != null && !tour.getImages().isEmpty()) {
-            primaryImageUrl = tour.getImages().stream()
-                .filter(TourImage::getIsPrimary)
-                .findFirst()
-                .map(TourImage::getImageUrl)
-                .orElse(tour.getImages().get(0).getImageUrl());
-        }
+    private TourListResponse convertToTourListResponse(Tour tour, Map<Long, TourListStats> stats, Map<Long, String> primaryImages) {
+        String primaryImageUrl = primaryImages.get(tour.getId());
+        TourListStats stat = stats.getOrDefault(tour.getId(), TourListStats.EMPTY);
         
         String highlightsPreview = "";
         List<String> highlights = tour.getHighlights();
@@ -485,8 +493,8 @@ public class TourService {
             .guideProfilePicture(tour.getGuide().getUser().getProfilePictureUrl())
             .guideAverageRating(tour.getGuide().getAverageRating())
             .guideIsVerified(tour.getGuide().getUser().getIsVerified())
-            .averageRating(getTourAverageRating(tour.getId()))
-            .totalReviews(reviewRepository.countByTourId(tour.getId()))
+            .averageRating(stat.averageRating())
+            .totalReviews(stat.totalReviews())
             .totalBookings(0L)
             .highlightsPreview(highlightsPreview)
             .build();
@@ -495,17 +503,19 @@ public class TourService {
     /**
      * Get all active tours from verified guides (public endpoint)
      */
+    @Transactional(readOnly = true)
     public Page<TourListResponse> getVerifiedTours(Pageable pageable) {
         log.info("Fetching verified tours with pagination: page {}, size {}", 
                 pageable.getPageNumber(), pageable.getPageSize());
         
         Page<Tour> verifiedTours = tourRepository.findActiveToursFromVerifiedGuidesWithImages(pageable);
-        return verifiedTours.map(this::convertToTourListResponse);
+        return toListPage(verifiedTours);
     }
     
     /**
      * Get all active tours from verified guides without pagination (public endpoint)
      */
+    @Transactional(readOnly = true)
     public List<TourResponse> getAllVerifiedTours() {
         log.info("Fetching all verified tours");
         
@@ -516,6 +526,75 @@ public class TourService {
                 .map(this::convertToTourResponse)
                 .collect(Collectors.toList());
     }
-    
+
+    private Map<Long, TourListStats> reviewStats(List<Tour> tours) {
+        List<Long> ids = tours.stream().map(Tour::getId).filter(Objects::nonNull).distinct().toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, TourListStats> stats = new HashMap<>();
+        for (Object[] row : reviewRepository.summarizeByTourIds(ids)) {
+            Long tourId = ((Number) row[0]).longValue();
+            double average = row[1] == null ? 0d : ((Number) row[1]).doubleValue();
+            long count = row[2] == null ? 0L : ((Number) row[2]).longValue();
+            stats.put(tourId, new TourListStats(
+                    BigDecimal.valueOf(average).setScale(2, RoundingMode.HALF_UP),
+                    count));
+        }
+        return stats;
+    }
+
+    private Map<Long, String> primaryImageUrls(List<Tour> tours) {
+        Map<Long, String> urls = new HashMap<>();
+        List<Long> missing = new ArrayList<>();
+        var persistence = Persistence.getPersistenceUtil();
+        for (Tour tour : tours) {
+            if (tour.getId() == null) {
+                continue;
+            }
+            if (persistence.isLoaded(tour, "images") && tour.getImages() != null) {
+                urls.put(tour.getId(), primaryImageUrl(tour.getImages()));
+            } else {
+                missing.add(tour.getId());
+            }
+        }
+        if (missing.isEmpty()) {
+            return urls;
+        }
+        Map<Long, String> primary = new HashMap<>();
+        Map<Long, String> fallback = new HashMap<>();
+        for (Object[] row : tourImageRepository.findImageRefsByTourIds(missing)) {
+            Long tourId = ((Number) row[0]).longValue();
+            String url = (String) row[1];
+            if (Boolean.TRUE.equals(row[2])) {
+                primary.putIfAbsent(tourId, url);
+            } else {
+                fallback.putIfAbsent(tourId, url);
+            }
+        }
+        for (Long id : missing) {
+            String url = primary.containsKey(id) ? primary.get(id) : fallback.get(id);
+            if (url != null) {
+                urls.put(id, url);
+            }
+        }
+        return urls;
+    }
+
+    private String primaryImageUrl(List<TourImage> images) {
+        if (images == null || images.isEmpty()) {
+            return null;
+        }
+        return images.stream()
+                .filter(image -> Boolean.TRUE.equals(image.getIsPrimary()))
+                .findFirst()
+                .map(TourImage::getImageUrl)
+                .orElse(images.get(0).getImageUrl());
+    }
+
+    private record TourListStats(BigDecimal averageRating, long totalReviews) {
+        private static final TourListStats EMPTY =
+                new TourListStats(BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP), 0L);
+    }
 
 }

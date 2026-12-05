@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -34,6 +36,9 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
 
     @Query("SELECT COALESCE(AVG(r.rating), 0) FROM Review r WHERE r.tour.id = :tourId")
     Double getAverageRatingByTourId(@Param("tourId") Long tourId);
+
+    @Query("SELECT r.tour.id, AVG(r.rating), COUNT(r) FROM Review r WHERE r.tour.id IN :tourIds GROUP BY r.tour.id")
+    List<Object[]> summarizeByTourIds(@Param("tourIds") Collection<Long> tourIds);
 
     @Query("SELECT COUNT(r) FROM Review r WHERE r.tour.id = :tourId")
     Long countByTourId(@Param("tourId") Long tourId);
