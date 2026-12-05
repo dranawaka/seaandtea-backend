@@ -34,7 +34,9 @@ import java.util.UUID;
 @Slf4j
 public class CeylonMyDreamSeeder implements ApplicationRunner {
 
-    static final String SEED = "seed/ceylon-my-dream.json";
+    static final List<String> SEEDS = List.of(
+            "seed/ceylon-my-dream.json",
+            "seed/pearl-paradise.json");
 
     private final ObjectMapper objectMapper;
     private final UserRepository userRepository;
@@ -45,18 +47,26 @@ public class CeylonMyDreamSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) throws Exception {
-        JsonNode root = objectMapper.readTree(new ClassPathResource(SEED).getInputStream());
+        for (String seed : SEEDS) {
+            JsonNode root = objectMapper.readTree(new ClassPathResource(seed).getInputStream());
+            seedCatalog(root);
+        }
+    }
+
+    private void seedCatalog(JsonNode root) {
         JsonNode guideNode = root.path("guide");
         String email = guideNode.path("email").asText("").trim();
         if (email.isEmpty()) {
             return;
         }
+        String company = guideNode.path("companyName").asText("guide catalog");
+        int expectedTours = root.withArray("tours").size();
         var existingUser = userRepository.findByEmailIgnoreCase(email);
         if (existingUser.isPresent()) {
             var existingGuide = guideRepository.findByUserId(existingUser.get().getId());
             long existingTours = existingGuide.map(guide -> tourRepository.countActiveByGuideId(guide.getId())).orElse(0L);
-            if (existingTours > 0) {
-                log.info("Ceylon My Dream catalog already present");
+            if (existingGuide.isPresent() && (existingTours > 0 || expectedTours == 0)) {
+                log.info("{} catalog already present", company);
                 return;
             }
         }
@@ -64,15 +74,21 @@ public class CeylonMyDreamSeeder implements ApplicationRunner {
         User user = existingUser.orElseGet(() -> userRepository.save(User.builder()
                 .email(email)
                 .password(passwordEncoder.encode(UUID.randomUUID().toString()))
-                .firstName(guideNode.path("firstName").asText("Kamal"))
-                .lastName(guideNode.path("lastName").asText("Deshappriya"))
+                .firstName(guideNode.path("firstName").asText("Guide"))
+                .lastName(guideNode.path("lastName").asText("Operator"))
                 .phone(text(guideNode, "phone"))
                 .nationality("Sri Lankan")
+                .profilePictureUrl(text(guideNode, "profilePictureUrl"))
                 .authProvider("LOCAL")
                 .isVerified(true)
                 .isActive(true)
                 .role(User.UserRole.GUIDE)
                 .build()));
+        String picture = text(guideNode, "profilePictureUrl");
+        if (picture != null && (user.getProfilePictureUrl() == null || user.getProfilePictureUrl().isBlank())) {
+            user.setProfilePictureUrl(picture);
+            userRepository.save(user);
+        }
 
         Guide guide = guideRepository.findByUserId(user.getId()).orElseGet(() -> Guide.builder()
                 .user(user)
@@ -143,7 +159,7 @@ public class CeylonMyDreamSeeder implements ApplicationRunner {
             tourRepository.save(tour);
             saved++;
         }
-        log.info("Added Ceylon My Dream with {} tour packages", saved);
+        log.info("Added {} with {} tour packages", company, saved);
     }
 
     private List<TourItineraryDay> days(JsonNode tourNode) {

@@ -1,0 +1,33 @@
+{
+  "guide": {
+    "email": "info@pearlparadisetours.com",
+    "firstName": "Shehan",
+    "lastName": "Croos",
+    "phone": "+94 77 778 8577",
+    "companyName": "Pearl Paradise Tours",
+    "publicEmail": "info@pearlparadisetours.com",
+    "publicPhone": "+94 77 778 8577",
+    "address": "Negombo, Sri Lanka",
+    "website": "https://www.pearlparadisetours.com/",
+    "profilePictureUrl": "https://www.seaandtea.com/images/guides/shehan-croos.jpg",
+    "bio": "Shehan Croos arranges visits with Pearl Paradise Tours in Negombo. Since 2012 the company has planned Sri Lanka trips for solo travellers, couples, and groups, covering culture, trekking, wildlife, scenic tours, tropical cuisine, and Ayurveda. Airport transfers, hotel and train bookings, scooter and tuk tuk rental, cookery classes, and wedding planning are arranged with the company. Dates and prices are confirmed directly.",
+    "specialties": [
+      "Airport Transfers",
+      "Private & Family Tours",
+      "Group Tours",
+      "Scooter & Tuk Tuk Rental",
+      "Hotel Bookings",
+      "Train Tickets",
+      "Wildlife Safari & Camping",
+      "Cookery Classes",
+      "Wedding Planning"
+    ],
+    "languages": [
+      {
+        "language": "English",
+        "proficiency": "FLUENT"
+      }
+    ]
+  },
+  "tours": []
+}
