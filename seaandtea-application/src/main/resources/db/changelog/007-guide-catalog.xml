@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="007-guide-public-contact" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="guides" columnName="company_name"/></not>
+        </preConditions>
+        <addColumn tableName="guides">
+            <column name="company_name" type="VARCHAR(200)"/>
+            <column name="public_email" type="VARCHAR(255)"/>
+            <column name="public_phone" type="VARCHAR(50)"/>
+            <column name="public_phone_secondary" type="VARCHAR(50)"/>
+            <column name="address" type="VARCHAR(500)"/>
+            <column name="website" type="VARCHAR(255)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="007-guide-bio-length" author="seaandtea">
+        <modifyDataType tableName="guides" columnName="bio" newDataType="VARCHAR(2000)"/>
+    </changeSet>
+
+    <changeSet id="007-tour-text-length" author="seaandtea">
+        <modifyDataType tableName="tours" columnName="description" newDataType="VARCHAR(4000)"/>
+        <modifyDataType tableName="tours" columnName="destination" newDataType="VARCHAR(255)"/>
+        <modifyDataType tableName="tours" columnName="cancellation_policy" newDataType="VARCHAR(1000)"/>
+    </changeSet>
+
+    <changeSet id="007-tour-price-optional" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <columnExists tableName="tours" columnName="price_per_person"/>
+        </preConditions>
+        <dropNotNullConstraint tableName="tours" columnName="price_per_person" columnDataType="NUMERIC(38,2)"/>
+    </changeSet>
+
+    <changeSet id="007-tour-itinerary-pg" author="seaandtea" dbms="postgresql">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="tours" columnName="itinerary"/></not>
+        </preConditions>
+        <addColumn tableName="tours">
+            <column name="itinerary" type="jsonb"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="007-tour-category-check" author="seaandtea" dbms="postgresql">
+        <sql>
+            ALTER TABLE tours DROP CONSTRAINT IF EXISTS tours_category_check;
+            ALTER TABLE tours ADD CONSTRAINT tours_category_check CHECK (category IN (
+                'TEA_TOURS',
+                'BEACH_TOURS',
+                'CULTURAL_TOURS',
+                'ADVENTURE_TOURS',
+                'FOOD_TOURS',
+                'WILDLIFE_TOURS',
+                'SCENIC_TOURS',
+                'FAMILY_TOURS'
+            ));
+        </sql>
+    </changeSet>
+
+    <changeSet id="007-tour-itinerary-h2" author="seaandtea" dbms="h2">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="tours" columnName="itinerary"/></not>
+        </preConditions>
+        <addColumn tableName="tours">
+            <column name="itinerary" type="JSON"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

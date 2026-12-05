@@ -19,16 +19,16 @@ public class TourUpdateRequest {
     @Size(min = 3, max = 200, message = "Title must be between 3 and 200 characters")
     private String title;
     
-    @Size(min = 10, max = 2000, message = "Description must be between 10 and 2000 characters")
+    @Size(min = 10, max = 4000, message = "Description must be between 10 and 4000 characters")
     private String description;
     
     private TourCategory category;
 
-    @Size(max = 100, message = "Destination cannot exceed 100 characters")
+    @Size(max = 255, message = "Destination cannot exceed 255 characters")
     private String destination;
     
     @Min(value = 1, message = "Duration must be at least 1 hour")
-    @Max(value = 168, message = "Duration cannot exceed 168 hours (1 week)")
+    @Max(value = 744, message = "Duration cannot exceed 744 hours (31 days)")
     private Integer durationHours;
     
     @Min(value = 1, message = "Maximum group size must be at least 1")

@@ -124,6 +124,10 @@ things-to-do:
     enabled: true
   deploy-hook-url: ${THINGS_TO_DO_DEPLOY_HOOK_URL:}
 
+catalog:
+  ceylon-my-dream:
+    seed: true
+
 # Common Logging Configuration
 logging:
   pattern:

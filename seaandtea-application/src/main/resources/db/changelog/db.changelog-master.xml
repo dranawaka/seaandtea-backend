@@ -13,4 +13,5 @@
     <include file="004-user-oauth.xml" relativeToChangelogFile="true"/>
     <include file="005-things-to-do.xml" relativeToChangelogFile="true"/>
     <include file="006-articles.xml" relativeToChangelogFile="true"/>
+    <include file="007-guide-catalog.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

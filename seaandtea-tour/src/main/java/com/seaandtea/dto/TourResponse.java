@@ -1,6 +1,7 @@
 package com.seaandtea.dto;
 
 import com.seaandtea.entity.Tour.TourCategory;
+import com.seaandtea.entity.TourItineraryDay;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -34,6 +35,7 @@ public class TourResponse {
     private List<String> excludedItems;
     private String meetingPoint;
     private String cancellationPolicy;
+    private List<TourItineraryDay> itinerary;
     private Boolean isActive;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -55,6 +57,7 @@ public class TourResponse {
     @AllArgsConstructor
     public static class GuideBasicInfo {
         private Long id;
+        private String companyName;
         private String firstName;
         private String lastName;
         private String profilePictureUrl;

@@ -420,7 +420,8 @@ public class GuideService {
     }
     
     /**
-     * Public guide payloads omit contact details and verification files.
+     * Public guide payloads omit the account email and verification files.
+     * Business listing fields such as company phone and address stay visible.
      */
     private GuideProfileResponse toPublicResponse(Guide guide) {
         GuideProfileResponse response = mapToResponse(guide);
@@ -445,6 +446,12 @@ public class GuideService {
                 .userEmail(guide.getUser().getEmail())
                 .profilePictureUrl(guide.getUser().getProfilePictureUrl())
                 .bio(guide.getBio())
+                .companyName(guide.getCompanyName())
+                .publicEmail(guide.getPublicEmail())
+                .publicPhone(guide.getPublicPhone())
+                .publicPhoneSecondary(guide.getPublicPhoneSecondary())
+                .address(guide.getAddress())
+                .website(guide.getWebsite())
                 .hourlyRate(guide.getHourlyRate())
                 .dailyRate(guide.getDailyRate())
                 .responseTimeHours(guide.getResponseTimeHours())

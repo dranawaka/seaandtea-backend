@@ -33,6 +33,18 @@ public class GuideProfileResponse {
     @JsonView(ApiViews.Public.class)
     private String bio;
     @JsonView(ApiViews.Public.class)
+    private String companyName;
+    @JsonView(ApiViews.Public.class)
+    private String publicEmail;
+    @JsonView(ApiViews.Public.class)
+    private String publicPhone;
+    @JsonView(ApiViews.Public.class)
+    private String publicPhoneSecondary;
+    @JsonView(ApiViews.Public.class)
+    private String address;
+    @JsonView(ApiViews.Public.class)
+    private String website;
+    @JsonView(ApiViews.Public.class)
     private BigDecimal hourlyRate;
     @JsonView(ApiViews.Public.class)
     private BigDecimal dailyRate;

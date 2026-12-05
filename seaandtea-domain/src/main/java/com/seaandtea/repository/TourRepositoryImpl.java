@@ -66,19 +66,27 @@ public class TourRepositoryImpl implements TourRepositoryCustom {
             params.put("instantBooking", instantBooking);
         }
         if (destination != null && !destination.isBlank()) {
-            where.append(" AND LOWER(t.destination) = LOWER(:destination)");
+            where.append(" AND (LOWER(t.destination) = LOWER(:destination)")
+                    .append(" OR LOWER(t.destination) LIKE LOWER(CONCAT(:destination, ',%'))")
+                    .append(" OR LOWER(t.destination) LIKE LOWER(CONCAT('%, ', :destination, ',%'))")
+                    .append(" OR LOWER(t.destination) LIKE LOWER(CONCAT('%, ', :destination))")
+                    .append(")");
             params.put("destination", destination.trim());
         }
         if (searchTerm != null && !searchTerm.isBlank()) {
             where.append(" AND (LOWER(t.title) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
                     .append(" OR LOWER(COALESCE(t.description, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
                     .append(" OR LOWER(COALESCE(t.destination, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
-                    .append(" OR LOWER(COALESCE(t.meetingPoint, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%')))");
+                    .append(" OR LOWER(COALESCE(t.meetingPoint, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
+                    .append(" OR LOWER(COALESCE(g.companyName, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
+                    .append(" OR LOWER(COALESCE(u.firstName, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%'))")
+                    .append(" OR LOWER(COALESCE(u.lastName, '')) LIKE LOWER(CONCAT('%', :searchTerm, '%')))");
             params.put("searchTerm", searchTerm.trim());
         }
 
-        String dataJpql = "SELECT t FROM Tour t" + where + orderClause(sortBy, sortDirection);
-        String countJpql = "SELECT COUNT(t) FROM Tour t" + where;
+        String from = " FROM Tour t JOIN t.guide g JOIN g.user u";
+        String dataJpql = "SELECT t" + from + where + orderClause(sortBy, sortDirection);
+        String countJpql = "SELECT COUNT(t)" + from + where;
 
         TypedQuery<Tour> dataQuery = entityManager.createQuery(dataJpql, Tour.class);
         bind(dataQuery, params);

@@ -104,9 +104,13 @@ public class BookingService {
                     : "Only " + remaining + " spots left on that date");
         }
 
+        if (tour.getPricePerPerson() == null) {
+            throw new IllegalArgumentException("This tour has no listed price. Message the guide to arrange it.");
+        }
+
         LocalTime start = departure(tour);
         int hours = tour.getDurationHours() == null ? 1 : Math.max(1, tour.getDurationHours());
-        LocalTime end = start.plusHours(hours);
+        LocalTime end = start.plusHours(Math.min(hours, 12));
         BigDecimal total = tour.getPricePerPerson()
                 .multiply(BigDecimal.valueOf(people))
                 .setScale(2, RoundingMode.HALF_UP);

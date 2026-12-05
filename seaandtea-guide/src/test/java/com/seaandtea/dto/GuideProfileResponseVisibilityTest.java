@@ -25,6 +25,8 @@ class GuideProfileResponseVisibilityTest {
                 .id(1L)
                 .userFirstName("John")
                 .userEmail("guide@seaandtea.com")
+                .publicEmail("info@ceylonmydream.com")
+                .publicPhone("+94 11 224 7633")
                 .bio("Public bio")
                 .verificationDocuments(List.of("https://files.example/id.pdf"))
                 .specialties(List.of(GuideProfileResponse.GuideSpecialtyResponse.builder()
@@ -39,6 +41,8 @@ class GuideProfileResponseVisibilityTest {
         String publicJson = mapper.writerWithView(ApiViews.Public.class).writeValueAsString(response);
         assertFalse(publicJson.contains("guide@seaandtea.com"));
         assertFalse(publicJson.contains("userEmail"));
+        assertTrue(publicJson.contains("info@ceylonmydream.com"));
+        assertTrue(publicJson.contains("+94 11 224 7633"));
         assertFalse(publicJson.contains("verificationDocuments"));
         assertFalse(publicJson.contains("cert.pdf"));
         assertTrue(publicJson.contains("Public bio"));

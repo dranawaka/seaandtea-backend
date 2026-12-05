@@ -32,6 +32,7 @@ public class Tour {
     @Column(nullable = false)
     private String title;
     
+    @Column(length = 4000)
     private String description;
     
     @Enumerated(EnumType.STRING)
@@ -44,7 +45,7 @@ public class Tour {
     @Column(name = "max_group_size")
     private Integer maxGroupSize = 10;
     
-    @Column(name = "price_per_person", nullable = false)
+    @Column(name = "price_per_person")
     private BigDecimal pricePerPerson;
     
     @Column(name = "instant_booking")
@@ -69,8 +70,12 @@ public class Tour {
     @Column(name = "excluded_items")
     private List<String> excludedItems;
     
-    @Column(length = 100)
+    @Column(length = 255)
     private String destination;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "itinerary")
+    private List<TourItineraryDay> itinerary;
 
     @Column(name = "departure_time")
     private LocalTime departureTime;
@@ -78,7 +83,7 @@ public class Tour {
     @Column(name = "meeting_point")
     private String meetingPoint;
     
-    @Column(name = "cancellation_policy")
+    @Column(name = "cancellation_policy", length = 1000)
     private String cancellationPolicy;
     
     @Column(name = "is_active")

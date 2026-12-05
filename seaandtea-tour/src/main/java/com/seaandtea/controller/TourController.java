@@ -187,6 +187,12 @@ public class TourController {
         List<TourResponse> response = tourService.getToursByGuide(guideId);
         return ResponseEntity.ok(response);
     }
+
+    @GetMapping("/guide/{guideId}/cards")
+    @Operation(summary = "Get tour cards for a guide", description = "Active tours for a guide without day-by-day plans")
+    public ResponseEntity<List<TourListResponse>> getGuideTourCards(@PathVariable Long guideId) {
+        return ResponseEntity.ok(tourService.getGuideTourCards(guideId));
+    }
     
     @GetMapping("/my-tours")
     @PreAuthorize("hasRole('GUIDE') or hasRole('ADMIN')")

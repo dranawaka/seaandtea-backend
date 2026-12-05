@@ -207,6 +207,15 @@ public class TourService {
             .map(this::convertToTourResponse)
             .collect(Collectors.toList());
     }
+
+    @Transactional(readOnly = true)
+    public List<TourListResponse> getGuideTourCards(Long guideId) {
+        return tourRepository.findActiveByGuideIdWithImages(guideId).stream()
+                .sorted(Comparator.comparing(Tour::getDurationHours, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Tour::getTitle, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .map(this::convertToTourListResponse)
+                .collect(Collectors.toList());
+    }
     
     @Transactional(readOnly = true)
     public List<TourResponse> getMyTours(String userEmail) {
@@ -351,6 +360,7 @@ public class TourService {
     private TourResponse convertToTourResponse(Tour tour) {
         TourResponse.GuideBasicInfo guideInfo = TourResponse.GuideBasicInfo.builder()
             .id(tour.getGuide().getId())
+            .companyName(tour.getGuide().getCompanyName())
             .firstName(tour.getGuide().getUser().getFirstName())
             .lastName(tour.getGuide().getUser().getLastName())
             .profilePictureUrl(tour.getGuide().getUser().getProfilePictureUrl())
@@ -390,6 +400,7 @@ public class TourService {
             .excludedItems(tour.getExcludedItems())
             .meetingPoint(tour.getMeetingPoint())
             .cancellationPolicy(tour.getCancellationPolicy())
+            .itinerary(tour.getItinerary())
             .isActive(tour.getIsActive())
             .createdAt(tour.getCreatedAt())
             .updatedAt(tour.getUpdatedAt())
@@ -417,6 +428,15 @@ public class TourService {
                 || lowered.contains("pick-up")
                 || lowered.contains("pick up")
                 || lowered.contains("hotel transfer");
+    }
+
+    private String guideLabel(Guide guide) {
+        if (guide.getCompanyName() != null && !guide.getCompanyName().isBlank()) {
+            return guide.getCompanyName();
+        }
+        String first = guide.getUser().getFirstName() == null ? "" : guide.getUser().getFirstName();
+        String last = guide.getUser().getLastName() == null ? "" : guide.getUser().getLastName();
+        return (first + " " + last).trim();
     }
 
     private BigDecimal getTourAverageRating(Long tourId) {
@@ -461,8 +481,7 @@ public class TourService {
             .pickupAvailable(offersPickup(tour))
             .primaryImageUrl(primaryImageUrl)
             .createdAt(tour.getCreatedAt())
-            .guideName(tour.getGuide().getUser().getFirstName() + " " + 
-                      tour.getGuide().getUser().getLastName())
+            .guideName(guideLabel(tour.getGuide()))
             .guideProfilePicture(tour.getGuide().getUser().getProfilePictureUrl())
             .guideAverageRating(tour.getGuide().getAverageRating())
             .guideIsVerified(tour.getGuide().getUser().getIsVerified())

@@ -18,6 +18,10 @@ things-to-do:
   seed:
     enabled: false
 
+catalog:
+  ceylon-my-dream:
+    seed: false
+
 logging:
   level:
     com.seaandtea: DEBUG

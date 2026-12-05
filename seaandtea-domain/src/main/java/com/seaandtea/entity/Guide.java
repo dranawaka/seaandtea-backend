@@ -28,7 +28,25 @@ public class Guide {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
     
+    @Column(length = 2000)
     private String bio;
+
+    @Column(name = "company_name", length = 200)
+    private String companyName;
+
+    @Column(name = "public_email")
+    private String publicEmail;
+
+    @Column(name = "public_phone", length = 50)
+    private String publicPhone;
+
+    @Column(name = "public_phone_secondary", length = 50)
+    private String publicPhoneSecondary;
+
+    @Column(length = 500)
+    private String address;
+
+    private String website;
     
     @Column(name = "hourly_rate")
     private BigDecimal hourlyRate;
