@@ -29,5 +29,131 @@
       }
     ]
   },
-  "tours": []
+  "tours": [
+    {
+      "title": "16 Days Sri Lanka Island Tour",
+      "description": "A 16-day journey with Pearl Paradise Tours from Negombo through Wilpattu, the ancient cities, Kandy, Nuwara Eliya, Ella, the south coast, and Colombo. The price is confirmed directly with the company.",
+      "category": "CULTURAL_TOURS",
+      "destination": "Negombo, Wilpattu, Anuradhapura, Sigiriya, Polonnaruwa, Minneriya, Kandy, Nuwara Eliya, Ella, Mirissa, Weligama, Unawatuna, Bentota, Colombo",
+      "durationHours": 384,
+      "meetingPoint": "Bandaranaike International Airport (CMB)",
+      "cancellationPolicy": "Message Pearl Paradise Tours to confirm the date and price. The day-by-day plan can be adjusted before travel.",
+      "imageUrl": "https://images.unsplash.com/photo-1588598198321-9735fd52455b?auto=format&fit=crop&w=1200&q=80",
+      "imageAlt": "Sigiriya rock fortress in Sri Lanka",
+      "itinerary": [
+        {
+          "day": 1,
+          "title": "Arrival – Negombo",
+          "description": "Arrival at Bandaranaike International Airport. Welcome treatment at Negombo Beach. In the evening, a Negombo city tour, a lagoon boat ride, and a BBQ dinner.",
+          "notes": "Overnight stay in Negombo",
+          "places": ["Negombo"]
+        },
+        {
+          "day": 2,
+          "title": "Wilpattu – Anuradhapura",
+          "description": "After breakfast, proceed to Anuradhapura with a jeep safari in Wilpattu National Park. On the way, visit the Hindu temple in Madampe and, before lunch, the Neela Bamma water reservoir. Lunch at Wilpattu Restaurant. The jeep safari starts at 2.00pm. After the safari, proceed to Anuradhapura.",
+          "notes": "Overnight stay in Anuradhapura",
+          "places": ["Madampe", "Wilpattu National Park", "Anuradhapura"]
+        },
+        {
+          "day": 3,
+          "title": "Anuradhapura – Sigiriya",
+          "description": "After breakfast, visit the sacred city in Anuradhapura. Then proceed to Sigiriya. In the evening, climb Pidurangala Rock.",
+          "notes": "Overnight stay in Sigiriya",
+          "places": ["Anuradhapura", "Sigiriya", "Pidurangala"]
+        },
+        {
+          "day": 4,
+          "title": "Sigiriya – Polonnaruwa – Minneriya",
+          "description": "Start at 5.30am from the hotel to climb Lion's Rock. After the sunrise, drive to Soul Restaurant for breakfast, then proceed to the Polonnaruwa archaeological site. In the evening, return to the hotel and see the Minneriya lakeside with wild elephants.",
+          "notes": "Overnight stay in Sigiriya",
+          "places": ["Sigiriya", "Polonnaruwa", "Minneriya"]
+        },
+        {
+          "day": 5,
+          "title": "Sigiriya – Kandy",
+          "description": "After breakfast, proceed to Kandy via the Dambulla Golden Temple and rock cave temple, Nalanda Gedige in Matale, and the Muthumariamman Temple. In the evening, walk around Kandy Lake.",
+          "notes": "Overnight stay in Kandy",
+          "places": ["Dambulla", "Matale", "Kandy"]
+        },
+        {
+          "day": 6,
+          "title": "Kandy",
+          "description": "After breakfast, visit the Temple of the Sacred Tooth Relic, then an elephant orphanage. In the evening, join the Kandy cultural dance.",
+          "notes": "Overnight stay in Kandy",
+          "places": ["Kandy"]
+        },
+        {
+          "day": 7,
+          "title": "Kandy – Nuwara Eliya",
+          "description": "After breakfast, proceed to Nuwara Eliya. On the way, visit Ramboda Falls and a tea factory.",
+          "notes": "Overnight stay in Nuwara Eliya",
+          "places": ["Ramboda", "Nuwara Eliya"]
+        },
+        {
+          "day": 8,
+          "title": "Horton Plains – Ella",
+          "description": "An early start for the drive to Horton Plains. After the trail, take the train from Nanu Oya to Ella. In the evening, stop at Chill Cafe.",
+          "notes": "Overnight stay in Ella",
+          "places": ["Horton Plains", "Nanu Oya", "Ella"]
+        },
+        {
+          "day": 9,
+          "title": "Ella – Mirissa",
+          "description": "After breakfast, climb Little Adam's Peak and visit Ravana Adventure Park. Lunch at Ella Eko Hotel. After lunch, proceed to Mirissa Beach.",
+          "notes": "Overnight stay in Mirissa",
+          "places": ["Ella", "Mirissa"]
+        },
+        {
+          "day": 10,
+          "title": "Mirissa",
+          "description": "In the morning, join the whale watching in Mirissa. In the evening, relax on Mirissa Beach with a beach party.",
+          "notes": "Overnight stay in Mirissa",
+          "places": ["Mirissa"]
+        },
+        {
+          "day": 11,
+          "title": "Weligama – Mirissa",
+          "description": "Visit Weligama Beach for surfing. In the evening, return to Mirissa Beach.",
+          "notes": "Overnight stay in Mirissa",
+          "places": ["Weligama", "Mirissa"]
+        },
+        {
+          "day": 12,
+          "title": "Unawatuna",
+          "description": "After breakfast, proceed to Unawatuna Beach and relax on the beach.",
+          "notes": "Overnight stay in Unawatuna",
+          "places": ["Unawatuna"]
+        },
+        {
+          "day": 13,
+          "title": "Unawatuna",
+          "description": "Relax on the beach and walk to Turtle Beach.",
+          "notes": "Overnight stay in Unawatuna",
+          "places": ["Unawatuna"]
+        },
+        {
+          "day": 14,
+          "title": "Unawatuna",
+          "description": "Relax on the beach.",
+          "notes": "Overnight stay in Unawatuna",
+          "places": ["Unawatuna"]
+        },
+        {
+          "day": 15,
+          "title": "Bentota – Colombo",
+          "description": "After breakfast, proceed to Colombo via Bentota for water sports. In the evening, a Colombo city tour, shopping, and the nightlife in Colombo.",
+          "notes": "Overnight stay in Colombo",
+          "places": ["Bentota", "Colombo"]
+        },
+        {
+          "day": 16,
+          "title": "Colombo – Airport",
+          "description": "After breakfast, proceed to the airport. The tour ends.",
+          "notes": "Departure from Bandaranaike International Airport",
+          "places": ["Colombo"]
+        }
+      ]
+    }
+  ]
 }

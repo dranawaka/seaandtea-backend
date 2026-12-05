@@ -69,6 +69,14 @@ public class CeylonMyDreamSeeder implements ApplicationRunner {
                 log.info("{} catalog already present", company);
                 return;
             }
+            if (existingGuide.isPresent()) {
+                Guide guide = existingGuide.get();
+                int saved = saveTours(guide, root);
+                guide.setTotalTours(saved);
+                guideRepository.save(guide);
+                log.info("Added {} with {} tour packages", company, saved);
+                return;
+            }
         }
 
         User user = existingUser.orElseGet(() -> userRepository.save(User.builder()
@@ -129,6 +137,11 @@ public class CeylonMyDreamSeeder implements ApplicationRunner {
         guide.setTotalTours(root.withArray("tours").size());
         guideRepository.save(guide);
 
+        int saved = saveTours(guide, root);
+        log.info("Added {} with {} tour packages", company, saved);
+    }
+
+    private int saveTours(Guide guide, JsonNode root) {
         int saved = 0;
         for (JsonNode tourNode : root.withArray("tours")) {
             String title = tourNode.path("title").asText();
@@ -159,7 +172,7 @@ public class CeylonMyDreamSeeder implements ApplicationRunner {
             tourRepository.save(tour);
             saved++;
         }
-        log.info("Added {} with {} tour packages", company, saved);
+        return saved;
     }
 
     private List<TourItineraryDay> days(JsonNode tourNode) {
