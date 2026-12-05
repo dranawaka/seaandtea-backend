@@ -19,6 +19,7 @@ public class MessageResponse {
     private Long receiverId;
     private String receiverName;
     private Long bookingId;
+    private Long agencyId;
     private String message;
     private Boolean isRead;
     private LocalDateTime createdAt;

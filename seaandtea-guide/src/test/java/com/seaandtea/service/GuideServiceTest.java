@@ -48,6 +48,15 @@ class GuideServiceTest {
 
     @Mock
     private BookingRepository bookingRepository;
+
+    @Mock
+    private com.seaandtea.repository.AgencyMemberRepository agencyMemberRepository;
+
+    @Mock
+    private com.seaandtea.repository.ListingFeeRepository listingFeeRepository;
+
+    @Mock
+    private com.seaandtea.repository.GuideLicenceRepository guideLicenceRepository;
     
     @InjectMocks
     private GuideService guideService;
@@ -165,7 +174,7 @@ class GuideServiceTest {
         assertEquals(2, response.getLanguages().size());
         
         // Verify that user role was updated to GUIDE
-        verify(userService).updateUserRole(1L, any());
+        verify(userService).updateUserRole(eq(1L), any());
         verify(guideRepository, times(2)).save(any(Guide.class));
     }
     
@@ -207,7 +216,7 @@ class GuideServiceTest {
         when(guideRepository.findById(1L)).thenReturn(Optional.of(guide));
         
         // When
-        GuideProfileResponse response = guideService.getGuideProfile(1L);
+        GuideProfileResponse response = guideService.getGuideProfile(1L, testUser);
         
         // Then
         assertNotNull(response);
@@ -225,8 +234,8 @@ class GuideServiceTest {
         when(guideRepository.findById(1L)).thenReturn(Optional.empty());
         
         // When & Then
-        assertThrows(IllegalArgumentException.class, () -> 
-                guideService.getGuideProfile(1L));
+        assertThrows(com.seaandtea.exception.ResourceNotFoundException.class, () ->
+                guideService.getGuideProfile(1L, null));
     }
     
     @Test
@@ -238,8 +247,7 @@ class GuideServiceTest {
                 .bio("Test bio")
                 .build();
         
-        when(guideRepository.findById(1L)).thenReturn(Optional.of(testGuide));
-        when(guideRepository.save(any(Guide.class))).thenReturn(testGuide);
+        when(guideRepository.existsById(1L)).thenReturn(true);
         
         // When
         guideService.deleteGuideProfile(1L);
@@ -288,10 +296,10 @@ class GuideServiceTest {
                 .bio("Verified guide")
                 .build();
         
-        org.springframework.data.domain.Page<Guide> page = mock(org.springframework.data.domain.Page.class);
-        when(page.getContent()).thenReturn(Arrays.asList(verifiedGuide));
-        when(page.getTotalPages()).thenReturn(1);
-        when(page.getTotalElements()).thenReturn(1L);
+        org.springframework.data.domain.Page<Guide> page = new org.springframework.data.domain.PageImpl<>(
+                Arrays.asList(verifiedGuide),
+                org.springframework.data.domain.PageRequest.of(0, 10),
+                1);
         
         when(guideRepository.findByVerificationStatus(eq(Guide.VerificationStatus.VERIFIED), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(page);

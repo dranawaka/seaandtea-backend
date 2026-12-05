@@ -24,4 +24,5 @@ public class ConversationResponse {
     private LocalDateTime lastMessageAt;
     /** Number of unread messages from partner to current user. */
     private long unreadCount;
+    private Long agencyId;
 }

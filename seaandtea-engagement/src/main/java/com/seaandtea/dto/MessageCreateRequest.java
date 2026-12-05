@@ -14,8 +14,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class MessageCreateRequest {
 
-    @NotNull(message = "Receiver ID is required")
     private Long receiverId;
+
+    /** Set when the message belongs to an agency inbox. */
+    private Long agencyId;
 
     @NotBlank(message = "Message content is required")
     @Size(max = 5000, message = "Message cannot exceed 5000 characters")

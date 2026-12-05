@@ -97,7 +97,19 @@ public class CartService {
 
     @Transactional(readOnly = true)
     public CartResponse getCart(String userEmail) {
-        return getOrCreateCart(userEmail);
+        var user = userRepository.findByEmail(userEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        return cartRepository.findByUserId(user.getId())
+                .map(this::toCartResponse)
+                .orElseGet(this::emptyCart);
+    }
+
+    private CartResponse emptyCart() {
+        return CartResponse.builder()
+                .items(List.of())
+                .itemCount(0)
+                .totalAmount(BigDecimal.ZERO)
+                .build();
     }
 
     private CartResponse toCartResponse(Cart cart) {
@@ -121,7 +133,16 @@ public class CartService {
 
     private CartItemResponse toCartItemResponse(CartItem item) {
         Product p = item.getProduct();
-        BigDecimal unitPrice = p.getCurrentPrice();
+        if (p == null || item.getQuantity() == null) {
+            return CartItemResponse.builder()
+                    .cartItemId(item.getId())
+                    .productName("Unavailable")
+                    .unitPrice(BigDecimal.ZERO)
+                    .quantity(item.getQuantity() == null ? 0 : item.getQuantity())
+                    .lineTotal(BigDecimal.ZERO)
+                    .build();
+        }
+        BigDecimal unitPrice = p.getCurrentPrice() == null ? BigDecimal.ZERO : p.getCurrentPrice();
         BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
         String imageUrl = productImageRepository.findByProductIdOrderByPrimaryAndSortOrder(p.getId()).stream()
                 .findFirst()

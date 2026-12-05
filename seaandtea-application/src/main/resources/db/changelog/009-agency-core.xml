@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="009-agency" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="agency"/></not></preConditions>
+        <createTable tableName="agency">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="slug" type="VARCHAR(60)"><constraints nullable="false" unique="true"/></column>
+            <column name="name" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="legal_name" type="VARCHAR(255)"/>
+            <column name="kind" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(40)" defaultValue="DRAFT"><constraints nullable="false"/></column>
+            <column name="tagline" type="VARCHAR(140)"/>
+            <column name="description" type="VARCHAR(8000)"/>
+            <column name="logo_url" type="VARCHAR(1000)"/>
+            <column name="cover_url" type="VARCHAR(1000)"/>
+            <column name="public_email" type="VARCHAR(255)"/>
+            <column name="public_phone" type="VARCHAR(50)"/>
+            <column name="public_whatsapp" type="VARCHAR(50)"/>
+            <column name="website" type="VARCHAR(255)"/>
+            <column name="address_line" type="VARCHAR(500)"/>
+            <column name="city" type="VARCHAR(120)"/>
+            <column name="district" type="VARCHAR(120)"/>
+            <column name="founded_year" type="INT"/>
+            <column name="owner_is_licensed_guide" type="BOOLEAN"/>
+            <column name="assignment_mode" type="VARCHAR(40)"/>
+            <column name="allow_member_personal_tours" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="show_team_publicly" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="show_licence_badge" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="default_response_hours" type="INT"/>
+            <column name="timezone" type="VARCHAR(64)" defaultValue="Asia/Colombo"/>
+            <column name="verified_at" type="TIMESTAMP"/>
+            <column name="verified_by" type="BIGINT"/>
+            <column name="rejected_reason" type="VARCHAR(1000)"/>
+            <column name="suspended_reason" type="VARCHAR(1000)"/>
+            <column name="closed_at" type="TIMESTAMP"/>
+            <column name="created_by_user_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP"/>
+        </createTable>
+        <createIndex tableName="agency" indexName="idx_agency_status"><column name="status"/></createIndex>
+    </changeSet>
+
+    <changeSet id="009-agency-collections" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="agency_language"/></not></preConditions>
+        <createTable tableName="agency_language">
+            <column name="agency_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="language" type="VARCHAR(80)"/>
+        </createTable>
+        <createTable tableName="agency_region">
+            <column name="agency_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="region" type="VARCHAR(80)"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="009-agency-member" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="agency_member"/></not></preConditions>
+        <createTable tableName="agency_member">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="agency_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="role" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="kind" type="VARCHAR(20)" defaultValue="MEMBER"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="active_user_key" type="VARCHAR(40)"/>
+            <column name="joined_at" type="TIMESTAMP"/>
+            <column name="ended_at" type="TIMESTAMP"/>
+            <column name="ended_reason" type="VARCHAR(500)"/>
+            <column name="ended_by_user_id" type="BIGINT"/>
+            <column name="show_on_public_page" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="list_personal_tours_under_agency" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="title" type="VARCHAR(60)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <addUniqueConstraint tableName="agency_member" columnNames="active_user_key" constraintName="uk_agency_member_active_user"/>
+        <createIndex tableName="agency_member" indexName="idx_agency_member_agency_status">
+            <column name="agency_id"/><column name="status"/>
+        </createIndex>
+        <createIndex tableName="agency_member" indexName="idx_agency_member_user"><column name="user_id"/></createIndex>
+    </changeSet>
+
+    <changeSet id="009-agency-member-partial" author="seaandtea" dbms="postgresql">
+        <sql>CREATE UNIQUE INDEX IF NOT EXISTS uk_agency_member_one_active ON agency_member (user_id) WHERE kind = 'MEMBER' AND status = 'ACTIVE';</sql>
+    </changeSet>
+
+    <changeSet id="009-agency-invite" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="agency_invite"/></not></preConditions>
+        <createTable tableName="agency_invite">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="agency_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="email" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="role" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="proposed_commission_type" type="VARCHAR(40)"/>
+            <column name="proposed_commission_bps" type="INT"/>
+            <column name="note" type="VARCHAR(300)"/>
+            <column name="token_hash" type="VARCHAR(128)"><constraints nullable="false"/></column>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="invited_by_user_id" type="BIGINT"/>
+            <column name="invited_user_id" type="BIGINT"/>
+            <column name="expires_at" type="TIMESTAMP"/>
+            <column name="accepted_by_user_id" type="BIGINT"/>
+            <column name="accepted_at" type="TIMESTAMP"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <createIndex tableName="agency_invite" indexName="idx_agency_invite_token"><column name="token_hash"/></createIndex>
+    </changeSet>
+
+    <changeSet id="009-agency-document" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="agency_document"/></not></preConditions>
+        <createTable tableName="agency_document">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="agency_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="type" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="number" type="VARCHAR(120)"/>
+            <column name="issued_on" type="DATE"/>
+            <column name="expires_on" type="DATE"/>
+            <column name="provisional" type="BOOLEAN"/>
+            <column name="file_url" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="submitted_by" type="BIGINT"/>
+            <column name="reviewed_by" type="BIGINT"/>
+            <column name="reviewed_at" type="TIMESTAMP"/>
+            <column name="reject_reason" type="VARCHAR(1000)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="009-guide-licence" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="guide_licence"/></not></preConditions>
+        <createTable tableName="guide_licence">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="guide_profile_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="category" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="licence_number" type="VARCHAR(120)"/>
+            <column name="issued_on" type="DATE"/>
+            <column name="expires_on" type="DATE"/>
+            <column name="area_or_site" type="VARCHAR(500)"/>
+            <column name="show_number_publicly" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="file_url" type="VARCHAR(500)"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="reviewed_by" type="BIGINT"/>
+            <column name="reviewed_at" type="TIMESTAMP"/>
+            <column name="reject_reason" type="VARCHAR(1000)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="009-listing-fee" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="listing_fee"/></not></preConditions>
+        <createTable tableName="listing_fee">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="subject_type" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="subject_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="payer_user_id" type="BIGINT"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="amount" type="NUMERIC(12,2)"/>
+            <column name="currency" type="VARCHAR(3)"/>
+            <column name="reference" type="VARCHAR(120)"/>
+            <column name="confirmed_by" type="BIGINT"/>
+            <column name="confirmed_at" type="TIMESTAMP"/>
+            <column name="waiver_reason" type="VARCHAR(500)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="009-audit-event" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="audit_event"/></not></preConditions>
+        <createTable tableName="audit_event">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="actor_user_id" type="BIGINT"/>
+            <column name="actor_role" type="VARCHAR(40)"/>
+            <column name="action" type="VARCHAR(80)"><constraints nullable="false"/></column>
+            <column name="subject_type" type="VARCHAR(40)"/>
+            <column name="subject_id" type="BIGINT"/>
+            <column name="agency_id" type="BIGINT"/>
+            <column name="before_json" type="VARCHAR(4000)"/>
+            <column name="after_json" type="VARCHAR(4000)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

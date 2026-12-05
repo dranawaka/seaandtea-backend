@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="011-commission-rule" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="commission_rule"/></not></preConditions>
+        <createTable tableName="commission_rule">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="agency_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="scope" type="VARCHAR(30)"><constraints nullable="false"/></column>
+            <column name="member_id" type="BIGINT"/>
+            <column name="tour_id" type="BIGINT"/>
+            <column name="type" type="VARCHAR(30)"><constraints nullable="false"/></column>
+            <column name="value_bps" type="INT"/>
+            <column name="fixed_amount" type="NUMERIC(12,2)"/>
+            <column name="currency" type="VARCHAR(3)"/>
+            <column name="effective_from" type="DATE"><constraints nullable="false"/></column>
+            <column name="created_by_user_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP"/>
+            <column name="superseded_at" type="TIMESTAMP"/>
+        </createTable>
+        <createIndex tableName="commission_rule" indexName="idx_commission_rule_lookup">
+            <column name="agency_id"/><column name="scope"/><column name="effective_from"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="011-booking-split" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="booking_split"/></not></preConditions>
+        <createTable tableName="booking_split">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="booking_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="currency" type="VARCHAR(3)"><constraints nullable="false"/></column>
+            <column name="gross_amount" type="NUMERIC(12,2)"><constraints nullable="false"/></column>
+            <column name="platform_fee_bps" type="INT"><constraints nullable="false"/></column>
+            <column name="platform_fee_amount" type="NUMERIC(12,2)"><constraints nullable="false"/></column>
+            <column name="agency_id" type="BIGINT"/>
+            <column name="agency_amount" type="NUMERIC(12,2)"><constraints nullable="false"/></column>
+            <column name="guide_profile_id" type="BIGINT"/>
+            <column name="guide_amount" type="NUMERIC(12,2)"><constraints nullable="false"/></column>
+            <column name="rule_id" type="BIGINT"/>
+            <column name="rule_source" type="VARCHAR(30)"/>
+            <column name="payee_type" type="VARCHAR(20)"/>
+            <column name="payee_id" type="BIGINT"/>
+            <column name="status" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="computed_at" type="TIMESTAMP"/>
+            <column name="version" type="INT"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+</databaseChangeLog>

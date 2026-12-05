@@ -12,6 +12,8 @@ import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import static com.seaandtea.entity.AgencyVocabulary.AssignmentStatus;
+
 @Entity
 @Table(name = "bookings")
 @Data
@@ -60,6 +62,30 @@ public class Booking {
     
     @Column(name = "special_requests")
     private String specialRequests;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "agency_id")
+    private Agency agency;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_guide_profile_id")
+    private Guide assignedGuide;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "assignment_status")
+    private AssignmentStatus assignmentStatus;
+
+    @Column(name = "assigned_at")
+    private LocalDateTime assignedAt;
+
+    @Column(name = "assigned_by_user_id")
+    private Long assignedByUserId;
+
+    @Column(name = "assignment_responded_at")
+    private LocalDateTime assignmentRespondedAt;
+
+    @Column(name = "decline_reason")
+    private String declineReason;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -82,7 +108,7 @@ public class Booking {
     }
     
     public enum BookingStatus {
-        PENDING, CONFIRMED, CANCELLED, COMPLETED
+        PENDING, CONFIRMED, DECLINED, CANCELLED, COMPLETED
     }
     
     public enum PaymentStatus {

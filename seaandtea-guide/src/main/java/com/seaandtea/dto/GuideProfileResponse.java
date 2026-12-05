@@ -35,6 +35,12 @@ public class GuideProfileResponse {
     @JsonView(ApiViews.Public.class)
     private String companyName;
     @JsonView(ApiViews.Public.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String agencyName;
+    @JsonView(ApiViews.Public.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String publicLicenceLabel;
+    @JsonView(ApiViews.Public.class)
     private String publicEmail;
     @JsonView(ApiViews.Public.class)
     private String publicPhone;

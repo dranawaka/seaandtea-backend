@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="010-tour-owner" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><columnExists tableName="tours" columnName="owner_type"/></not></preConditions>
+        <addColumn tableName="tours">
+            <column name="owner_type" type="VARCHAR(20)" defaultValue="GUIDE"><constraints nullable="false"/></column>
+            <column name="agency_id" type="BIGINT"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="010-tour-eligible" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="tour_eligible_guide"/></not></preConditions>
+        <createTable tableName="tour_eligible_guide">
+            <column name="tour_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="guide_profile_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="is_default" type="BOOLEAN"/>
+        </createTable>
+        <addPrimaryKey tableName="tour_eligible_guide" columnNames="tour_id,guide_profile_id" constraintName="pk_tour_eligible_guide"/>
+    </changeSet>
+
+    <changeSet id="010-availability-block" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="availability_block"/></not></preConditions>
+        <createTable tableName="availability_block">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="guide_profile_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="start_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="end_date" type="DATE"><constraints nullable="false"/></column>
+            <column name="start_time" type="TIME"/>
+            <column name="end_time" type="TIME"/>
+            <column name="type" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="note" type="VARCHAR(500)"/>
+            <column name="created_by_user_id" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <createIndex tableName="availability_block" indexName="idx_availability_block_guide_start">
+            <column name="guide_profile_id"/><column name="start_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="010-booking-assignment" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><columnExists tableName="bookings" columnName="agency_id"/></not></preConditions>
+        <addColumn tableName="bookings">
+            <column name="agency_id" type="BIGINT"/>
+            <column name="assigned_guide_profile_id" type="BIGINT"/>
+            <column name="assignment_status" type="VARCHAR(30)"/>
+            <column name="assigned_at" type="TIMESTAMP"/>
+            <column name="assigned_by_user_id" type="BIGINT"/>
+            <column name="assignment_responded_at" type="TIMESTAMP"/>
+            <column name="decline_reason" type="VARCHAR(500)"/>
+        </addColumn>
+        <createIndex tableName="bookings" indexName="idx_booking_agency">
+            <column name="agency_id"/><column name="status"/><column name="booking_date"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="010-message-agency" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><columnExists tableName="messages" columnName="agency_id"/></not></preConditions>
+        <addColumn tableName="messages">
+            <column name="agency_id" type="BIGINT"/>
+            <column name="handled_by_user_id" type="BIGINT"/>
+        </addColumn>
+        <createIndex tableName="messages" indexName="idx_message_agency_receiver">
+            <column name="agency_id"/><column name="receiver_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

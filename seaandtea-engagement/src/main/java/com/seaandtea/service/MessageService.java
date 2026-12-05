@@ -3,10 +3,16 @@ package com.seaandtea.service;
 import com.seaandtea.dto.ConversationResponse;
 import com.seaandtea.dto.MessageCreateRequest;
 import com.seaandtea.dto.MessageResponse;
+import com.seaandtea.entity.Agency;
+import com.seaandtea.entity.AgencyMember;
+import com.seaandtea.entity.AgencyVocabulary.AgencyRole;
+import com.seaandtea.entity.AgencyVocabulary.MemberStatus;
 import com.seaandtea.entity.Booking;
 import com.seaandtea.entity.Message;
 import com.seaandtea.entity.User;
 import com.seaandtea.exception.ResourceNotFoundException;
+import com.seaandtea.repository.AgencyMemberRepository;
+import com.seaandtea.repository.AgencyRepository;
 import com.seaandtea.repository.BookingRepository;
 import com.seaandtea.repository.MessageRepository;
 import com.seaandtea.repository.UserRepository;
@@ -32,13 +38,27 @@ public class MessageService {
     private final MessageRepository messageRepository;
     private final UserRepository userRepository;
     private final BookingRepository bookingRepository;
+    private final AgencyRepository agencyRepository;
+    private final AgencyMemberRepository agencyMemberRepository;
 
     @Transactional
     public MessageResponse sendMessage(MessageCreateRequest request, String senderEmail) {
         User sender = userRepository.findByEmail(senderEmail)
                 .orElseThrow(() -> new ResourceNotFoundException("User", senderEmail));
-        User receiver = userRepository.findById(request.getReceiverId())
-                .orElseThrow(() -> new ResourceNotFoundException("User", request.getReceiverId()));
+        Agency agency = null;
+        if (request.getAgencyId() != null) {
+            agency = agencyRepository.findById(request.getAgencyId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Agency not found"));
+        }
+        User receiver;
+        if (request.getReceiverId() != null) {
+            receiver = userRepository.findById(request.getReceiverId())
+                    .orElseThrow(() -> new ResourceNotFoundException("User", request.getReceiverId()));
+        } else if (agency != null) {
+            receiver = agencyInboxRecipient(agency);
+        } else {
+            throw new IllegalArgumentException("Receiver ID is required");
+        }
 
         if (sender.getId().equals(receiver.getId())) {
             throw new IllegalArgumentException("Cannot send a message to yourself");
@@ -54,6 +74,7 @@ public class MessageService {
                 .sender(sender)
                 .receiver(receiver)
                 .booking(booking)
+                .agency(agency)
                 .message(request.getMessage().trim())
                 .isRead(false)
                 .build();
@@ -83,7 +104,15 @@ public class MessageService {
             if (partner == null) continue;
 
             long unreadCount = messageRepository.countUnreadFromSenderToReceiver(partnerId, userId);
-            String lastMessagePreview = getLastMessagePreview(userId, partnerId);
+            Page<Message> latest = messageRepository.findConversation(userId, partnerId, PageRequest.of(0, 1));
+            Message last = latest.isEmpty() ? null : latest.getContent().get(0);
+            String lastMessagePreview = "";
+            Long agencyId = null;
+            if (last != null) {
+                String text = last.getMessage() == null ? "" : last.getMessage();
+                lastMessagePreview = text.length() > 100 ? text.substring(0, 97) + "..." : text;
+                agencyId = last.getAgency() == null ? null : last.getAgency().getId();
+            }
 
             result.add(ConversationResponse.builder()
                     .partnerId(partner.getId())
@@ -93,6 +122,7 @@ public class MessageService {
                     .lastMessagePreview(lastMessagePreview)
                     .lastMessageAt(lastAt)
                     .unreadCount(unreadCount)
+                    .agencyId(agencyId)
                     .build());
         }
 
@@ -131,6 +161,15 @@ public class MessageService {
         return messageRepository.countUnreadByReceiverId(currentUser.getId());
     }
 
+    private User agencyInboxRecipient(Agency agency) {
+        List<AgencyMember> members = agencyMemberRepository.findByAgencyIdAndStatus(agency.getId(), MemberStatus.ACTIVE);
+        return members.stream()
+                .filter(member -> member.getRole() == AgencyRole.OWNER)
+                .map(AgencyMember::getUser)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Agency has no owner"));
+    }
+
     private String getLastMessagePreview(Long userId, Long partnerId) {
         Page<Message> one = messageRepository.findConversation(userId, partnerId, PageRequest.of(0, 1));
         if (one.isEmpty()) return "";
@@ -146,6 +185,7 @@ public class MessageService {
                 .receiverId(m.getReceiver().getId())
                 .receiverName(m.getReceiver().getFirstName() + " " + m.getReceiver().getLastName())
                 .bookingId(m.getBooking() != null ? m.getBooking().getId() : null)
+                .agencyId(m.getAgency() != null ? m.getAgency().getId() : null)
                 .message(m.getMessage())
                 .isRead(Boolean.TRUE.equals(m.getIsRead()))
                 .createdAt(m.getCreatedAt())

@@ -41,4 +41,6 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     @Modifying
     @Query("UPDATE Message m SET m.isRead = true WHERE m.sender.id = :senderId AND m.receiver.id = :receiverId AND m.isRead = false")
     int markAsReadBySenderAndReceiver(@Param("senderId") Long senderId, @Param("receiverId") Long receiverId);
+
+    List<Message> findByAgencyIdOrderByCreatedAtDesc(Long agencyId);
 }

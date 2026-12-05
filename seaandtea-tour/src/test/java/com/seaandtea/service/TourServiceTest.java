@@ -8,6 +8,7 @@ import com.seaandtea.entity.User;
 import com.seaandtea.entity.Tour.TourCategory;
 import com.seaandtea.entity.Guide.VerificationStatus;
 import com.seaandtea.repository.ReviewRepository;
+import com.seaandtea.repository.TourImageRepository;
 import com.seaandtea.repository.TourRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +25,7 @@ import org.springframework.data.domain.Sort;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +39,9 @@ class TourServiceTest {
 
     @Mock
     private ReviewRepository reviewRepository;
+
+    @Mock
+    private TourImageRepository tourImageRepository;
 
     @InjectMocks
     private TourService tourService;
@@ -86,6 +91,7 @@ class TourServiceTest {
         
         when(tourRepository.findActiveToursFromVerifiedGuidesWithImages(pageable))
                 .thenReturn(tourPage);
+        when(tourImageRepository.findImageRefsByTourIds(any())).thenReturn(Collections.emptyList());
 
         // Act
         Page<TourListResponse> result = tourService.getVerifiedTours(pageable);

@@ -10,6 +10,8 @@ import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.TourImage;
 import com.seaandtea.entity.User;
 import com.seaandtea.exception.ResourceNotFoundException;
+import com.seaandtea.entity.AvailabilityBlock;
+import com.seaandtea.repository.AvailabilityBlockRepository;
 import com.seaandtea.repository.BookingRepository;
 import com.seaandtea.repository.TourRepository;
 import com.seaandtea.repository.UserRepository;
@@ -42,6 +44,8 @@ public class BookingService {
     private final BookingRepository bookingRepository;
     private final TourRepository tourRepository;
     private final UserRepository userRepository;
+    private final AvailabilityBlockRepository availabilityBlockRepository;
+    private final SplitRecorder splitRecorder;
 
     @Transactional(readOnly = true)
     public List<AvailabilityDayResponse> getAvailability(Long tourId, LocalDate from, LocalDate to) {
@@ -67,9 +71,21 @@ public class BookingService {
 
         int capacity = capacity(tour);
         LocalTime departure = departure(tour);
+        List<AvailabilityBlock> blocks = List.of();
+        if (availabilityBlockRepository != null && tour.getGuide() != null && tour.getGuide().getId() != null) {
+            blocks = availabilityBlockRepository
+                    .findByGuideIdAndEndDateGreaterThanEqualAndStartDateLessThanEqual(tour.getGuide().getId(), start, end);
+        }
         List<AvailabilityDayResponse> days = new ArrayList<>();
         for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
-            int remaining = Math.max(0, capacity - booked.getOrDefault(day, 0));
+            boolean blocked = false;
+            for (AvailabilityBlock block : blocks) {
+                if (!day.isBefore(block.getStartDate()) && !day.isAfter(block.getEndDate())) {
+                    blocked = true;
+                    break;
+                }
+            }
+            int remaining = blocked ? 0 : Math.max(0, capacity - booked.getOrDefault(day, 0));
             days.add(AvailabilityDayResponse.builder()
                     .date(day)
                     .remainingSpots(remaining)
@@ -184,6 +200,9 @@ public class BookingService {
 
         booking.setStatus(BookingStatus.CANCELLED);
         booking = bookingRepository.save(booking);
+        if (splitRecorder != null) {
+            splitRecorder.voidLatest(booking.getId());
+        }
         log.info("Cancelled booking {}", booking.getId());
         return toResponse(booking);
     }
@@ -196,6 +215,9 @@ public class BookingService {
             booking.setStatus(BookingStatus.CONFIRMED);
             booking.setPaymentStatus(PaymentStatus.PAID);
             booking = bookingRepository.save(booking);
+            if (splitRecorder != null) {
+                splitRecorder.recordConfirmed(booking);
+            }
         }
         return booking;
     }

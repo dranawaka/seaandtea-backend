@@ -4,15 +4,25 @@ import com.seaandtea.dto.GuideDashboardResponse;
 import com.seaandtea.dto.GuideProfileRequest;
 import com.seaandtea.dto.GuideProfileResponse;
 import com.seaandtea.dto.UserRoleUpdateRequest;
+import com.seaandtea.entity.AgencyMember;
+import com.seaandtea.entity.AgencyVocabulary.AgencyRole;
+import com.seaandtea.entity.AgencyVocabulary.AgencyStatus;
+import com.seaandtea.entity.AgencyVocabulary.DocStatus;
+import com.seaandtea.entity.AgencyVocabulary.FeeSubjectType;
+import com.seaandtea.entity.AgencyVocabulary.MemberStatus;
 import com.seaandtea.entity.Booking;
 import com.seaandtea.entity.Guide;
+import com.seaandtea.entity.GuideLicence;
 import com.seaandtea.entity.GuideLanguage;
 import com.seaandtea.entity.GuideSpecialty;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.User;
 import com.seaandtea.exception.ResourceNotFoundException;
+import com.seaandtea.repository.AgencyMemberRepository;
 import com.seaandtea.repository.BookingRepository;
+import com.seaandtea.repository.GuideLicenceRepository;
 import com.seaandtea.repository.GuideRepository;
+import com.seaandtea.repository.ListingFeeRepository;
 import com.seaandtea.repository.TourRepository;
 import com.seaandtea.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +34,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -39,6 +51,9 @@ public class GuideService {
     private final UserService userService;
     private final TourRepository tourRepository;
     private final BookingRepository bookingRepository;
+    private final AgencyMemberRepository agencyMemberRepository;
+    private final ListingFeeRepository listingFeeRepository;
+    private final GuideLicenceRepository guideLicenceRepository;
     
     /**
      * Create a new guide profile for a user
@@ -222,14 +237,46 @@ public class GuideService {
     /**
      * Get guide profile by ID
      */
+    /**
+     * Public profile. Pending and rejected guides are hidden unless the caller
+     * owns the profile or is an admin. Same-agency managers are allowed once
+     * membership rows exist; {@link #canSeeUnverified} is the extension point.
+     */
     @Transactional(readOnly = true)
-    public GuideProfileResponse getGuideProfile(Long guideId) {
+    public GuideProfileResponse getGuideProfile(Long guideId, User viewer) {
         log.info("Fetching guide profile with ID: {}", guideId);
-        
+
         Guide guide = guideRepository.findById(guideId)
-                .orElseThrow(() -> new IllegalArgumentException("Guide not found with ID: " + guideId));
-        
+                .orElseThrow(() -> new ResourceNotFoundException("Guide not found"));
+
+        boolean verified = guide.getVerificationStatus() == Guide.VerificationStatus.VERIFIED;
+        if (!verified && !canSeeUnverified(guide, viewer)) {
+            throw new ResourceNotFoundException("Guide not found");
+        }
         return toPublicResponse(guide);
+    }
+
+    protected boolean canSeeUnverified(Guide guide, User viewer) {
+        if (viewer == null || guide.getUser() == null) {
+            return false;
+        }
+        if (viewer.getRole() == User.UserRole.ADMIN) {
+            return true;
+        }
+        if (viewer.getId() != null && viewer.getId().equals(guide.getUser().getId())) {
+            return true;
+        }
+        if (agencyMemberRepository == null || guide.getUser().getId() == null) {
+            return false;
+        }
+        var viewerMembership = agencyMemberRepository.findByUserIdAndStatus(viewer.getId(), MemberStatus.ACTIVE);
+        var guideMembership = agencyMemberRepository.findByUserIdAndStatus(guide.getUser().getId(), MemberStatus.ACTIVE);
+        if (viewerMembership.isEmpty() || guideMembership.isEmpty()) {
+            return false;
+        }
+        boolean sameAgency = viewerMembership.get().getAgency().getId().equals(guideMembership.get().getAgency().getId());
+        AgencyRole role = viewerMembership.get().getRole();
+        return sameAgency && (role == AgencyRole.OWNER || role == AgencyRole.MANAGER);
     }
     
     /**
@@ -256,40 +303,152 @@ public class GuideService {
         Guide guide = guideRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Guide profile not found"));
 
-        List<Tour> tours = tourRepository.findAllByGuideIdOrderByCreatedAtDesc(guide.getId());
-        long activeTours = tourRepository.countActiveByGuideId(guide.getId());
-        List<Booking> bookings = bookingRepository.findByGuideId(guide.getId());
+        List<String> warnings = new ArrayList<>();
+        Integer totalTours = null;
+        Integer activeTours = null;
+        Integer totalBookings = null;
+        Integer thisMonthBookings = null;
+        BigDecimal revenue = null;
+        Integer requestsToAnswer = null;
+        Integer next7Days = null;
+        BigDecimal recordedEarnings = null;
 
-        YearMonth thisMonth = YearMonth.now();
-        int thisMonthBookings = 0;
-        BigDecimal revenue = BigDecimal.ZERO;
-        for (Booking booking : bookings) {
-            if (booking.getStatus() == Booking.BookingStatus.CANCELLED) {
-                continue;
-            }
-            if (booking.getTotalAmount() != null) {
-                revenue = revenue.add(booking.getTotalAmount());
-            }
-            if (booking.getBookingDate() != null
-                    && YearMonth.from(booking.getBookingDate()).equals(thisMonth)) {
-                thisMonthBookings++;
-            }
+        try {
+            List<Tour> tours = tourRepository.findAllByGuideIdOrderByCreatedAtDesc(guide.getId());
+            totalTours = tours.size();
+            Long active = tourRepository.countActiveByGuideId(guide.getId());
+            activeTours = active == null ? 0 : active.intValue();
+        } catch (RuntimeException ex) {
+            log.warn("Dashboard tour counts failed for guide {}: {}", guide.getId(), ex.getMessage());
+            warnings.add("Tour counts are unavailable.");
         }
 
-        int totalBookings = (int) bookings.stream()
-                .filter(booking -> booking.getStatus() != Booking.BookingStatus.CANCELLED)
-                .count();
+        try {
+            List<Booking> bookings = bookingRepository.findByGuideId(guide.getId());
+            if (bookings == null) {
+                bookings = List.of();
+            }
+            YearMonth thisMonth = YearMonth.now();
+            LocalDate today = LocalDate.now();
+            LocalDate week = today.plusDays(7);
+            int monthCount = 0;
+            int pending = 0;
+            int upcoming = 0;
+            int counted = 0;
+            BigDecimal total = BigDecimal.ZERO;
+            BigDecimal monthEarnings = BigDecimal.ZERO;
+            for (Booking booking : bookings) {
+                if (booking.getStatus() == Booking.BookingStatus.CANCELLED) {
+                    continue;
+                }
+                counted++;
+                if (booking.getTotalAmount() != null) {
+                    total = total.add(booking.getTotalAmount());
+                }
+                if (booking.getStatus() == Booking.BookingStatus.PENDING) {
+                    pending++;
+                }
+                if (booking.getBookingDate() != null
+                        && !booking.getBookingDate().isBefore(today)
+                        && !booking.getBookingDate().isAfter(week)) {
+                    upcoming++;
+                }
+                if (booking.getBookingDate() != null
+                        && YearMonth.from(booking.getBookingDate()).equals(thisMonth)) {
+                    monthCount++;
+                    if (booking.getStatus() == Booking.BookingStatus.CONFIRMED
+                            || booking.getStatus() == Booking.BookingStatus.COMPLETED) {
+                        if (booking.getTotalAmount() != null) {
+                            monthEarnings = monthEarnings.add(booking.getTotalAmount());
+                        }
+                    }
+                }
+            }
+            totalBookings = counted;
+            thisMonthBookings = monthCount;
+            revenue = total;
+            requestsToAnswer = pending;
+            next7Days = upcoming;
+            recordedEarnings = monthEarnings;
+        } catch (RuntimeException ex) {
+            log.warn("Dashboard booking totals failed for guide {}: {}", guide.getId(), ex.getMessage());
+            warnings.add("Booking totals are unavailable.");
+        }
+
+        List<String> attention = new ArrayList<>();
+        if (requestsToAnswer != null && requestsToAnswer > 0) {
+            attention.add(requestsToAnswer + " request" + (requestsToAnswer == 1 ? "" : "s") + " waiting");
+        }
+
+        String feeStatus = feeStatusFor(guide);
+        String licenceStatus = licenceStatusFor(guide);
 
         return GuideDashboardResponse.builder()
                 .profile(mapToResponse(guide))
-                .totalTours(tours.size())
-                .activeTours((int) activeTours)
+                .totalTours(totalTours)
+                .activeTours(activeTours)
                 .totalBookings(totalBookings)
                 .thisMonthBookings(thisMonthBookings)
                 .totalRevenue(revenue)
                 .averageRating(guide.getAverageRating() != null ? guide.getAverageRating() : BigDecimal.ZERO)
                 .totalReviews(guide.getTotalReviews() != null ? guide.getTotalReviews() : 0)
+                .requestsToAnswer(requestsToAnswer)
+                .next7DaysBookings(next7Days)
+                .recordedEarningsThisMonth(recordedEarnings)
+                .medianResponseHours(guide.getResponseTimeHours())
+                .profileCompleteness(profileCompleteness(guide))
+                .listing(GuideDashboardResponse.Listing.builder()
+                        .status(guide.getVerificationStatus() == null
+                                ? "PENDING" : guide.getVerificationStatus().name())
+                        .feeStatus(feeStatus)
+                        .licenceStatus(licenceStatus)
+                        .build())
+                .attention(attention)
+                .warnings(warnings)
                 .build();
+    }
+
+    private String feeStatusFor(Guide guide) {
+        if (listingFeeRepository == null) {
+            return guide.getVerificationStatus() == Guide.VerificationStatus.VERIFIED ? "PAID" : "DUE";
+        }
+        var found = listingFeeRepository.findFirstBySubjectTypeAndSubjectIdOrderByIdDesc(FeeSubjectType.GUIDE, guide.getId());
+        if (found == null || found.isEmpty()) {
+            return guide.getVerificationStatus() == Guide.VerificationStatus.VERIFIED ? "PAID" : "DUE";
+        }
+        return found.get().getStatus().name();
+    }
+
+    private String licenceStatusFor(Guide guide) {
+        if (guideLicenceRepository == null) {
+            return "NONE";
+        }
+        List<GuideLicence> licences = guideLicenceRepository.findByGuideId(guide.getId());
+        if (licences == null || licences.isEmpty()) {
+            return "NONE";
+        }
+        if (licences.stream().anyMatch(licence -> licence.getStatus() == DocStatus.VERIFIED)) {
+            return "VERIFIED";
+        }
+        if (licences.stream().anyMatch(licence -> licence.getStatus() == DocStatus.PENDING)) {
+            return "PENDING";
+        }
+        if (licences.stream().anyMatch(licence -> licence.getStatus() == DocStatus.EXPIRED)) {
+            return "EXPIRED";
+        }
+        return licences.get(0).getStatus().name();
+    }
+
+    private int profileCompleteness(Guide guide) {
+        int filled = 0;
+        int total = 6;
+        if (guide.getBio() != null && !guide.getBio().isBlank()) filled++;
+        if (guide.getUser() != null && guide.getUser().getProfilePictureUrl() != null) filled++;
+        if (guide.getPublicPhone() != null && !guide.getPublicPhone().isBlank()) filled++;
+        if (guide.getHourlyRate() != null || guide.getDailyRate() != null) filled++;
+        if (guide.getLanguages() != null && !guide.getLanguages().isEmpty()) filled++;
+        if (guide.getSpecialties() != null && !guide.getSpecialties().isEmpty()) filled++;
+        return (filled * 100) / total;
     }
     
     /**
@@ -429,6 +588,18 @@ public class GuideService {
         response.setVerificationDocuments(null);
         if (response.getSpecialties() != null) {
             response.getSpecialties().forEach(specialty -> specialty.setCertificationUrl(null));
+        }
+        if (agencyMemberRepository != null && guide.getUser() != null) {
+            agencyMemberRepository.findByUserIdAndStatus(guide.getUser().getId(), MemberStatus.ACTIVE)
+                    .filter(member -> member.getAgency() != null && member.getAgency().getStatus() == AgencyStatus.VERIFIED)
+                    .ifPresent(member -> response.setAgencyName(member.getAgency().getName()));
+        }
+        if (guideLicenceRepository != null && guide.getId() != null) {
+            guideLicenceRepository.findByGuideId(guide.getId()).stream()
+                    .filter(licence -> Boolean.TRUE.equals(licence.getShowNumberPublicly()))
+                    .filter(licence -> licence.getStatus() == DocStatus.VERIFIED)
+                    .findFirst()
+                    .ifPresent(licence -> response.setPublicLicenceLabel(licence.getCategory().name() + " " + licence.getLicenceNumber()));
         }
         return response;
     }

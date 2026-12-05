@@ -283,6 +283,52 @@ public class FileUploadService {
         }
     }
     
+    /**
+     * Stores a licence or agency document as an authenticated Cloudinary asset.
+     * The return value is the public id, never a public URL.
+     */
+    public String uploadPrivate(MultipartFile file, String folderKey) {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("A file is required");
+        }
+        if (file.getSize() > MAX_FILE_SIZE) {
+            throw new IllegalArgumentException("File is too large");
+        }
+        String type = file.getContentType() == null ? "" : file.getContentType();
+        boolean allowed = type.startsWith("image/") || "application/pdf".equals(type);
+        if (!allowed) {
+            throw new IllegalArgumentException("Upload an image or a PDF");
+        }
+        try {
+            String publicId = "private_" + UUID.randomUUID().toString().replace("-", "");
+            String folder = baseFolder + "/private/" + folderKey;
+            Map<String, Object> uploadParams = ObjectUtils.asMap(
+                    "public_id", publicId,
+                    "folder", folder,
+                    "type", "authenticated",
+                    "resource_type", "auto"
+            );
+            Map<String, Object> uploadResult = cloudinary.uploader().upload(file.getBytes(), uploadParams);
+            Object id = uploadResult.get("public_id");
+            log.info("Private file stored");
+            return id == null ? folder + "/" + publicId : id.toString();
+        } catch (IOException e) {
+            log.error("Private upload failed");
+            throw new RuntimeException("Failed to upload file");
+        }
+    }
+
+    public String signedPrivateUrl(String publicId) {
+        if (publicId == null || publicId.isBlank()) {
+            throw new IllegalArgumentException("File is missing");
+        }
+        long expires = System.currentTimeMillis() / 1000L + 300;
+        return cloudinary.url()
+                .type("authenticated")
+                .signed(true)
+                .generate(publicId + "?expires_at=" + expires);
+    }
+
     private String extractPublicIdFromUrl(String imageUrl) {
         // Extract Cloudinary public_id from URL
         // Example: https://res.cloudinary.com/cloud/image/upload/v123456/folder/public_id.format

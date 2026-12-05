@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+
+import static com.seaandtea.entity.AgencyVocabulary.TourOwnerType;
 import org.hibernate.type.SqlTypes;
 import org.hibernate.annotations.JdbcTypeCode;
 
@@ -28,6 +30,15 @@ public class Tour {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "guide_id", nullable = false)
     private Guide guide;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "owner_type", nullable = false)
+    @Builder.Default
+    private TourOwnerType ownerType = TourOwnerType.GUIDE;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "agency_id")
+    private Agency agency;
     
     @Column(nullable = false)
     private String title;
@@ -107,6 +118,9 @@ public class Tour {
         }
         if (departureTime == null) {
             departureTime = LocalTime.of(9, 0);
+        }
+        if (ownerType == null) {
+            ownerType = TourOwnerType.GUIDE;
         }
     }
     

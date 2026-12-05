@@ -388,7 +388,8 @@ public class GuideController {
         logRequest(request, null, "guideId=" + guideId);
         log.info("Fetching guide profile with ID: {}", guideId);
         
-        GuideProfileResponse response = guideService.getGuideProfile(guideId);
+        User viewer = currentUserOrNull();
+        GuideProfileResponse response = guideService.getGuideProfile(guideId, viewer);
         
         ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(response);
         logResponse(HttpStatus.OK, response);
@@ -627,6 +628,14 @@ public class GuideController {
     /**
      * Get current user ID from authentication context
      */
+    private User currentUserOrNull() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !(authentication.getPrincipal() instanceof User user)) {
+            return null;
+        }
+        return user;
+    }
+
     private Long getCurrentUserId() {
         log.info("=== EXTRACTING USER ID FROM AUTHENTICATION ===");
         

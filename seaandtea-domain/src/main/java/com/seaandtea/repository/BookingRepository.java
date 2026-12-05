@@ -37,6 +37,10 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     List<Booking> findByGuideId(Long guideId);
 
+    List<Booking> findByAssignedGuideId(Long assignedGuideId);
+
+    List<Booking> findByAgencyId(Long agencyId);
+
     @Query("SELECT b.tour.id, COUNT(b) FROM Booking b WHERE b.tour.id IN :tourIds GROUP BY b.tour.id")
     List<Object[]> countBookingsByTourIds(@Param("tourIds") Collection<Long> tourIds);
 

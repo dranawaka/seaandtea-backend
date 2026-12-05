@@ -85,6 +85,13 @@ cloudinary:
 
 
 
+agencies:
+  enabled: ${AGENCIES_ENABLED:true}
+
+bookings:
+  provider-sees-traveller-contact: false
+  platform-fee-bps: 0
+
 app:
   # Swagger and /v3/api-docs stay off for anonymous clients.
   # The local profile sets this to true for development only.
