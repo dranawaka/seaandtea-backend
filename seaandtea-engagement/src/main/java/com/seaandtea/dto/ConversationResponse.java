@@ -16,7 +16,6 @@ public class ConversationResponse {
     /** The other participant in the conversation (not the current user). */
     private Long partnerId;
     private String partnerName;
-    private String partnerEmail;
     /** Role of the partner: USER, GUIDE, ADMIN. */
     private String partnerRole;
     /** Last message preview (snippet). */

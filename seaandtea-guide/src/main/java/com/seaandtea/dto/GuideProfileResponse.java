@@ -40,11 +40,14 @@ public class GuideProfileResponse {
     @JsonView(ApiViews.Public.class)
     @JsonInclude(JsonInclude.Include.NON_NULL)
     private String publicLicenceLabel;
-    @JsonView(ApiViews.Public.class)
+    @JsonView(ApiViews.Internal.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String publicEmail;
-    @JsonView(ApiViews.Public.class)
+    @JsonView(ApiViews.Internal.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String publicPhone;
-    @JsonView(ApiViews.Public.class)
+    @JsonView(ApiViews.Internal.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
     private String publicPhoneSecondary;
     @JsonView(ApiViews.Public.class)
     private String address;

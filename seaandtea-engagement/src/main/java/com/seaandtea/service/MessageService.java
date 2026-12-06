@@ -117,7 +117,6 @@ public class MessageService {
             result.add(ConversationResponse.builder()
                     .partnerId(partner.getId())
                     .partnerName(partner.getFirstName() + " " + partner.getLastName())
-                    .partnerEmail(partner.getEmail())
                     .partnerRole(partner.getRole().name())
                     .lastMessagePreview(lastMessagePreview)
                     .lastMessageAt(lastAt)

@@ -9,6 +9,7 @@ import com.seaandtea.entity.Booking.PaymentStatus;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.TourImage;
 import com.seaandtea.entity.User;
+import com.seaandtea.exception.CodedException;
 import com.seaandtea.exception.ResourceNotFoundException;
 import com.seaandtea.entity.AvailabilityBlock;
 import com.seaandtea.repository.AvailabilityBlockRepository;
@@ -98,13 +99,15 @@ public class BookingService {
     @Transactional
     public BookingResponse createBooking(BookingCreateRequest request, String userEmail) {
         User tourist = requireUser(userEmail);
+        if (request.getNumberOfPeople() == null || request.getNumberOfPeople() < 1) {
+            throw new CodedException(422, "INVALID_PARTY", "At least one person is required");
+        }
+        if (request.getDate() == null || request.getDate().isBefore(LocalDate.now())) {
+            throw new CodedException(422, "PAST_DATE", "Choose today or a future date");
+        }
         Tour tour = tourRepository.findByIdForUpdate(request.getTourId())
                 .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
                 .orElseThrow(() -> new ResourceNotFoundException("Tour", request.getTourId()));
-
-        if (request.getDate().isBefore(LocalDate.now())) {
-            throw new IllegalArgumentException("Choose today or a future date");
-        }
 
         int people = request.getNumberOfPeople();
         int capacity = capacity(tour);
