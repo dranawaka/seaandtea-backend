@@ -11,16 +11,22 @@ public class CodedException extends RuntimeException {
     private final int status;
     private final String code;
     private final List<String> flags;
+    private final Integer retryAfterSeconds;
 
     public CodedException(int status, String code, String message) {
-        this(status, code, message, List.of());
+        this(status, code, message, List.of(), null);
     }
 
     public CodedException(int status, String code, String message, List<String> flags) {
+        this(status, code, message, flags, null);
+    }
+
+    public CodedException(int status, String code, String message, List<String> flags, Integer retryAfterSeconds) {
         super(message);
         this.status = status;
         this.code = code;
         this.flags = flags == null ? List.of() : List.copyOf(flags);
+        this.retryAfterSeconds = retryAfterSeconds;
     }
 
     public int getStatus() {
@@ -33,5 +39,9 @@ public class CodedException extends RuntimeException {
 
     public List<String> getFlags() {
         return flags;
+    }
+
+    public Integer getRetryAfterSeconds() {
+        return retryAfterSeconds;
     }
 }

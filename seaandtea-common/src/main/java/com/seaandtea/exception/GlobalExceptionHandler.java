@@ -69,6 +69,9 @@ public class GlobalExceptionHandler {
         }
         response.put("path", request.getDescription(false).replace("uri=", ""));
         ResponseEntity.BodyBuilder builder = ResponseEntity.status(status);
+        if (ex.getRetryAfterSeconds() != null) {
+            builder.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
         return builder.body(response);
     }
 
