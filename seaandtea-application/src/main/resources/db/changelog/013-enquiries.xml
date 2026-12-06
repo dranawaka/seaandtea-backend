@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="013-booking-enquiry-columns" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><columnExists tableName="bookings" columnName="reference"/></not></preConditions>
+        <addColumn tableName="bookings">
+            <column name="reference" type="VARCHAR(16)"/>
+            <column name="source_channel" type="VARCHAR(30)" defaultValue="LEGACY"/>
+            <column name="origin" type="VARCHAR(20)" defaultValue="LEGACY"/>
+            <column name="requested_at" type="TIMESTAMP"/>
+            <column name="last_activity_at" type="TIMESTAMP"/>
+            <column name="first_reply_at" type="TIMESTAMP"/>
+            <column name="first_reply_by" type="BIGINT"/>
+            <column name="closed_at" type="TIMESTAMP"/>
+            <column name="closed_by" type="VARCHAR(20)"/>
+            <column name="closed_reason_code" type="VARCHAR(40)"/>
+            <column name="closed_note" type="VARCHAR(500)"/>
+            <column name="arranged_state" type="VARCHAR(40)" defaultValue="NONE"/>
+            <column name="arranged_by_role" type="VARCHAR(20)"/>
+            <column name="arranged_at" type="TIMESTAMP"/>
+            <column name="arranged_confirmed_at" type="TIMESTAMP"/>
+            <column name="arranged_date" type="DATE"/>
+            <column name="arranged_note" type="VARCHAR(500)"/>
+            <column name="completed_at" type="TIMESTAMP"/>
+            <column name="completion_source" type="VARCHAR(20)"/>
+            <column name="adults" type="INT"/>
+            <column name="children" type="INT"/>
+            <column name="children_ages" type="VARCHAR(80)"/>
+            <column name="date_flexible" type="BOOLEAN"/>
+            <column name="alt_date" type="DATE"/>
+            <column name="pickup_location" type="VARCHAR(200)"/>
+            <column name="language_pref" type="VARCHAR(80)"/>
+            <column name="lead_traveller_name" type="VARCHAR(80)"/>
+            <column name="spam_flag" type="BOOLEAN" defaultValueBoolean="false"/>
+            <column name="disclaimer_version" type="INT"/>
+            <column name="thread_id" type="BIGINT"/>
+            <column name="agreed_total" type="NUMERIC(12,2)"/>
+            <column name="agreed_currency" type="CHAR(3)"/>
+            <column name="payment_arrangement" type="VARCHAR(20)" defaultValue="DIRECT"/>
+            <column name="payment_provider" type="VARCHAR(40)"/>
+            <column name="payment_reference" type="VARCHAR(80)"/>
+            <column name="version" type="BIGINT" defaultValueNumeric="0"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="013-booking-reference-index" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><indexExists tableName="bookings" indexName="uk_booking_reference"/></not></preConditions>
+        <addUniqueConstraint tableName="bookings" columnNames="reference" constraintName="uk_booking_reference"/>
+    </changeSet>
+
+    <changeSet id="013-messages-chat-columns" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><columnExists tableName="messages" columnName="conversation_id"/></not></preConditions>
+        <addColumn tableName="messages">
+            <column name="conversation_id" type="BIGINT"/>
+            <column name="kind" type="VARCHAR(20)" defaultValue="USER"/>
+            <column name="system_event_type" type="VARCHAR(60)"/>
+            <column name="payload_json" type="VARCHAR(4000)"/>
+            <column name="client_message_id" type="VARCHAR(80)"/>
+            <column name="flags" type="VARCHAR(120)"/>
+            <column name="deleted_at" type="TIMESTAMP"/>
+            <column name="deleted_reason" type="VARCHAR(40)"/>
+        </addColumn>
+        <createIndex tableName="messages" indexName="idx_message_conversation">
+            <column name="conversation_id"/>
+            <column name="id"/>
+        </createIndex>
+        <createIndex tableName="messages" indexName="idx_message_created">
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="013-messages-text" author="seaandtea" dbms="postgresql">
+        <modifyDataType tableName="messages" columnName="message" newDataType="TEXT"/>
+    </changeSet>
+
+    <changeSet id="013-messages-text-h2" author="seaandtea" dbms="h2">
+        <modifyDataType tableName="messages" columnName="message" newDataType="VARCHAR(8000)"/>
+    </changeSet>
+
+    <changeSet id="013-conversation" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="conversation"/></not></preConditions>
+        <createTable tableName="conversation">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="type" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="booking_id" type="BIGINT"/>
+            <column name="traveller_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="provider_type" type="VARCHAR(20)"/>
+            <column name="provider_id" type="BIGINT"/>
+            <column name="provider_user_id" type="BIGINT"/>
+            <column name="agency_id" type="BIGINT"/>
+            <column name="assigned_user_id" type="BIGINT"/>
+            <column name="status" type="VARCHAR(20)" defaultValue="OPEN"/>
+            <column name="created_at" type="TIMESTAMP"/>
+            <column name="last_message_id" type="BIGINT"/>
+            <column name="last_message_at" type="TIMESTAMP"/>
+            <column name="last_activity_at" type="TIMESTAMP"/>
+            <column name="retention_hold_until" type="TIMESTAMP"/>
+        </createTable>
+        <addUniqueConstraint tableName="conversation" columnNames="booking_id" constraintName="uk_conversation_booking"/>
+        <createIndex tableName="conversation" indexName="idx_conversation_traveller">
+            <column name="traveller_user_id"/>
+            <column name="last_activity_at"/>
+        </createIndex>
+        <createIndex tableName="conversation" indexName="idx_conversation_provider">
+            <column name="provider_type"/>
+            <column name="provider_id"/>
+            <column name="last_activity_at"/>
+        </createIndex>
+        <createIndex tableName="conversation" indexName="idx_conversation_agency">
+            <column name="agency_id"/>
+            <column name="assigned_user_id"/>
+            <column name="last_activity_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="013-conversation-participant" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="conversation_participant"/></not></preConditions>
+        <createTable tableName="conversation_participant">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="conversation_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="role" type="VARCHAR(20)"/>
+            <column name="last_read_message_id" type="BIGINT"/>
+            <column name="last_read_at" type="TIMESTAMP"/>
+            <column name="muted" type="BOOLEAN"/>
+            <column name="show_read_receipts" type="BOOLEAN" defaultValueBoolean="true"/>
+            <column name="joined_at" type="TIMESTAMP"/>
+            <column name="left_at" type="TIMESTAMP"/>
+        </createTable>
+        <addUniqueConstraint tableName="conversation_participant" columnNames="conversation_id,user_id" constraintName="uk_participant"/>
+        <createIndex tableName="conversation_participant" indexName="idx_participant_user">
+            <column name="user_id"/>
+            <column name="conversation_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="013-chat-block" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="chat_block"/></not></preConditions>
+        <createTable tableName="chat_block">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="blocker_type" type="VARCHAR(20)"><constraints nullable="false"/></column>
+            <column name="blocker_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="blocked_user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <addUniqueConstraint tableName="chat_block" columnNames="blocker_type,blocker_id,blocked_user_id" constraintName="uk_chat_block"/>
+    </changeSet>
+
+    <changeSet id="013-conversation-report" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="conversation_report"/></not></preConditions>
+        <createTable tableName="conversation_report">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="conversation_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="booking_id" type="BIGINT"/>
+            <column name="message_id" type="BIGINT"/>
+            <column name="reported_by" type="BIGINT"/>
+            <column name="type" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="description" type="VARCHAR(1000)"/>
+            <column name="status" type="VARCHAR(20)" defaultValue="OPEN"/>
+            <column name="resolution_code" type="VARCHAR(40)"/>
+            <column name="resolution_note" type="VARCHAR(1000)"/>
+            <column name="resolved_by" type="BIGINT"/>
+            <column name="created_at" type="TIMESTAMP"/>
+            <column name="updated_at" type="TIMESTAMP"/>
+        </createTable>
+        <createTable tableName="report_excerpt">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="report_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="message_id" type="BIGINT"/>
+            <column name="sender_user_id" type="BIGINT"/>
+            <column name="body_snapshot" type="VARCHAR(4000)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="013-user-chat-counter" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="user_chat_counter"/></not></preConditions>
+        <createTable tableName="user_chat_counter">
+            <column name="user_id" type="BIGINT"><constraints primaryKey="true"/></column>
+            <column name="flagged_count_7d" type="INT" defaultValueNumeric="0"/>
+            <column name="reports_against" type="INT" defaultValueNumeric="0"/>
+            <column name="blocks_received" type="INT" defaultValueNumeric="0"/>
+            <column name="restricted_until" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="013-booking-event" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="booking_event"/></not></preConditions>
+        <createTable tableName="booking_event">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="booking_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="type" type="VARCHAR(40)"><constraints nullable="false"/></column>
+            <column name="actor_user_id" type="BIGINT"/>
+            <column name="actor_role" type="VARCHAR(20)"/>
+            <column name="from_status" type="VARCHAR(20)"/>
+            <column name="to_status" type="VARCHAR(20)"/>
+            <column name="payload_json" type="VARCHAR(2000)"/>
+            <column name="visibility" type="VARCHAR(20)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <createTable tableName="booking_admin_note">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="booking_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="author_user_id" type="BIGINT"/>
+            <column name="body" type="VARCHAR(2000)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+    </changeSet>
+
+    <changeSet id="013-notification" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="notification_outbox"/></not></preConditions>
+        <createTable tableName="notification_outbox">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="user_id" type="BIGINT"/>
+            <column name="booking_id" type="BIGINT"/>
+            <column name="conversation_id" type="BIGINT"/>
+            <column name="template" type="VARCHAR(20)"/>
+            <column name="payload_json" type="VARCHAR(2000)"/>
+            <column name="status" type="VARCHAR(20)"/>
+            <column name="attempts" type="INT" defaultValueNumeric="0"/>
+            <column name="next_attempt_at" type="TIMESTAMP"/>
+            <column name="dedupe_key" type="VARCHAR(160)"/>
+            <column name="skip_reason" type="VARCHAR(40)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <addUniqueConstraint tableName="notification_outbox" columnNames="dedupe_key" constraintName="uk_outbox_dedupe"/>
+        <createTable tableName="notification_preference">
+            <column name="user_id" type="BIGINT"><constraints primaryKey="true"/></column>
+            <column name="message_email_mode" type="VARCHAR(20)" defaultValue="BATCHED"/>
+            <column name="show_read_receipts" type="BOOLEAN" defaultValueBoolean="true"/>
+        </createTable>
+        <createTable tableName="reminder_log">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="booking_id" type="BIGINT"/>
+            <column name="reminder_key" type="VARCHAR(80)"/>
+            <column name="created_at" type="TIMESTAMP"/>
+        </createTable>
+        <addUniqueConstraint tableName="reminder_log" columnNames="booking_id,reminder_key" constraintName="uk_reminder"/>
+    </changeSet>
+
+    <changeSet id="013-app-setting" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="app_setting"/></not></preConditions>
+        <createTable tableName="app_setting">
+            <column name="setting_key" type="VARCHAR(80)"><constraints primaryKey="true"/></column>
+            <column name="value_json" type="VARCHAR(500)"/>
+            <column name="updated_by" type="BIGINT"/>
+            <column name="updated_at" type="TIMESTAMP"/>
+        </createTable>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="contact.reveal"/>
+            <column name="value_json" value="&quot;OFF&quot;"/>
+        </insert>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="chat.contactWarning"/>
+            <column name="value_json" value="&quot;WARN&quot;"/>
+        </insert>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="chat.retentionMonths"/>
+            <column name="value_json" value="24"/>
+        </insert>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="chat.pollingEnabled"/>
+            <column name="value_json" value="true"/>
+        </insert>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="notifications.messageExcerpt"/>
+            <column name="value_json" value="false"/>
+        </insert>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="disclaimer.version"/>
+            <column name="value_json" value="1"/>
+        </insert>
+    </changeSet>
+
+    <changeSet id="013-chat-rate" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="chat_rate_bucket"/></not></preConditions>
+        <createTable tableName="chat_rate_bucket">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true"/></column>
+            <column name="user_id" type="BIGINT"/>
+            <column name="bucket_key" type="VARCHAR(120)"/>
+            <column name="window_start" type="TIMESTAMP"/>
+            <column name="hit_count" type="INT"/>
+        </createTable>
+        <addUniqueConstraint tableName="chat_rate_bucket" columnNames="user_id,bucket_key,window_start" constraintName="uk_chat_rate"/>
+    </changeSet>
+</databaseChangeLog>

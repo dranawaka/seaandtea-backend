@@ -54,4 +54,13 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
             @Param("id") Long id,
             @Param("touristId") Long touristId,
             @Param("status") BookingStatus status);
+
+    Optional<Booking> findByReference(String reference);
+
+    @Query("SELECT b FROM Booking b WHERE b.tourist.id = :touristId AND b.tour.id = :tourId AND b.bookingDate = :date AND b.status IN :statuses")
+    List<Booking> findOpenForTouristTourDate(
+            @Param("touristId") Long touristId,
+            @Param("tourId") Long tourId,
+            @Param("date") LocalDate date,
+            @Param("statuses") Collection<BookingStatus> statuses);
 }

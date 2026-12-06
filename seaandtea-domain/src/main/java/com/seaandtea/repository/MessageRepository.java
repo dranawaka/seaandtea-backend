@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface MessageRepository extends JpaRepository<Message, Long> {
@@ -43,4 +44,17 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     int markAsReadBySenderAndReceiver(@Param("senderId") Long senderId, @Param("receiverId") Long receiverId);
 
     List<Message> findByAgencyIdOrderByCreatedAtDesc(Long agencyId);
+
+    List<Message> findByConversationIdOrderByIdAsc(Long conversationId);
+
+    List<Message> findByConversationIdAndIdGreaterThanOrderByIdAsc(Long conversationId, Long afterId);
+
+    List<Message> findByConversationIdAndIdLessThanOrderByIdDesc(Long conversationId, Long beforeId);
+
+    Optional<Message> findByConversationIdAndSenderIdAndClientMessageId(Long conversationId, Long senderId, String clientMessageId);
+
+    long countByConversationIdAndIdGreaterThanAndSenderIdNot(Long conversationId, Long afterId, Long senderId);
+
+    @Query("SELECT m FROM Message m WHERE m.conversationId IS NULL")
+    List<Message> findWithoutConversation();
 }
