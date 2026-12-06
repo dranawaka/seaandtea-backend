@@ -22,6 +22,9 @@ public interface GuideRepository extends JpaRepository<Guide, Long> {
     @Query("SELECT g FROM Guide g JOIN FETCH g.user WHERE g.user.id IN :userIds")
     List<Guide> findWithUserByUserIdIn(@Param("userIds") Collection<Long> userIds);
 
+    @Query("SELECT g FROM Guide g JOIN FETCH g.user WHERE g.id IN :ids")
+    List<Guide> findWithUserByIdIn(@Param("ids") Collection<Long> ids);
+
     long countByVerificationStatus(Guide.VerificationStatus verificationStatus);
     
     @Query("SELECT g FROM Guide g WHERE g.verificationStatus = 'VERIFIED' AND g.isAvailable = true")

@@ -1,0 +1,145 @@
+package com.seaandtea.traffic;
+
+import com.seaandtea.entity.Guide;
+import com.seaandtea.entity.Tour;
+import com.seaandtea.entity.User;
+import com.seaandtea.repository.GuideRepository;
+import com.seaandtea.repository.TourRepository;
+import com.seaandtea.repository.UserRepository;
+import com.seaandtea.security.JwtService;
+import com.seaandtea.service.FileUploadService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
+
+import java.util.UUID;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@ActiveProfiles("test")
+class TrafficApiTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository users;
+
+    @Autowired
+    private GuideRepository guides;
+
+    @Autowired
+    private TourRepository tours;
+
+    @Autowired
+    private JwtService jwtService;
+
+    @MockBean
+    private FileUploadService fileUploadService;
+
+    private String adminToken;
+    private String userToken;
+    private Long tourId;
+    private Long guideId;
+
+    @BeforeEach
+    void fixtures() {
+        User admin = user("traffic-admin@example.test", User.UserRole.ADMIN);
+        User traveler = user("traffic-user@example.test", User.UserRole.USER);
+        User guideUser = user("traffic-guide@example.test", User.UserRole.GUIDE);
+        adminToken = jwtService.generateTokenWithUserId(admin, admin.getId());
+        userToken = jwtService.generateTokenWithUserId(traveler, traveler.getId());
+        Guide guide = guides.findByUserId(guideUser.getId()).orElseGet(() -> guides.save(Guide.builder()
+                .user(guideUser)
+                .bio("Traffic test guide")
+                .verificationStatus(Guide.VerificationStatus.VERIFIED)
+                .build()));
+        guideId = guide.getId();
+        tourId = tours.save(Tour.builder()
+                .guide(guide)
+                .title("Tea trail " + UUID.randomUUID())
+                .category(Tour.TourCategory.TEA_TOURS)
+                .durationHours(4)
+                .build()).getId();
+    }
+
+    @Test
+    void viewAndPresenceShowUpForAdminOnly() throws Exception {
+        String visitor = UUID.randomUUID().toString();
+        String title = tours.findById(tourId).orElseThrow().getTitle();
+
+        mockMvc.perform(post("/api/v1/traffic/view")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("x-vercel-ip-country", "lk")
+                        .content("{\"visitorKey\":\"" + visitor + "\",\"pageType\":\"TOUR\",\"pageId\":" + tourId + "}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/traffic/view")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("x-vercel-ip-country", "LK")
+                        .content("{\"visitorKey\":\"" + visitor + "\",\"pageType\":\"TOUR\",\"pageId\":" + tourId + "}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/traffic/presence")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("x-vercel-ip-country", "LK")
+                        .header("x-vercel-ip-city", "Colombo%20Fort")
+                        .content("{\"visitorKey\":\"" + visitor + "\",\"path\":\"/tour/" + tourId + "\",\"pageType\":\"TOUR\",\"pageId\":" + tourId + "}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/admin/traffic/pages").param("range", "7d")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/traffic/live")
+                        .header("Authorization", "Bearer " + userToken))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(get("/api/v1/admin/traffic/pages").param("range", "7d")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tourViews").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                .andExpect(jsonPath("$.tours[?(@.pageId == " + tourId + ")].title").value(org.hamcrest.Matchers.hasItem(title)))
+                .andExpect(jsonPath("$.tours[?(@.pageId == " + tourId + ")].countries[0].country").value(org.hamcrest.Matchers.hasItem("LK")));
+
+        mockMvc.perform(get("/api/v1/admin/traffic/live")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activeVisitors").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].country").value(org.hamcrest.Matchers.hasItem("LK")))
+                .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].city").value(org.hamcrest.Matchers.hasItem("Colombo Fort")))
+                .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].title").value(org.hamcrest.Matchers.hasItem(title)));
+
+        mockMvc.perform(post("/api/v1/traffic/view")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visitorKey\":\"not-a-uuid\",\"pageType\":\"GUIDE\",\"pageId\":" + guideId + "}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/traffic/presence")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"visitorKey\":\"" + visitor + "\",\"path\":\"/admin/traffic\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    private User user(String email, User.UserRole role) {
+        return users.findByEmail(email).orElseGet(() -> {
+            User created = new User();
+            created.setEmail(email);
+            created.setPassword("test");
+            created.setFirstName("Nimal");
+            created.setLastName("Perera");
+            created.setRole(role);
+            created.setIsActive(true);
+            created.setIsVerified(true);
+            created.setAuthProvider("LOCAL");
+            return users.save(created);
+        });
+    }
+}
