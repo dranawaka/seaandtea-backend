@@ -4,12 +4,15 @@ import com.seaandtea.entity.*;
 import com.seaandtea.entity.AgencyVocabulary.*;
 import com.seaandtea.entity.Booking.BookingStatus;
 import com.seaandtea.entity.Booking.PaymentStatus;
+import com.seaandtea.enquiry.EnquiryPlatform;
+import com.seaandtea.exception.CodedException;
 import com.seaandtea.exception.ConflictException;
 import com.seaandtea.exception.ResourceNotFoundException;
 import com.seaandtea.repository.*;
 import com.seaandtea.service.FileUploadService;
 import com.seaandtea.service.SplitRecorder;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -36,8 +39,14 @@ public class GuideDeskService {
     private final FileUploadService uploads;
     private final AgencyAccessService access;
 
+    @Autowired(required = false)
+    private EnquiryPlatform enquiries;
+
     @Value("${bookings.provider-sees-traveller-contact:false}")
     private boolean showTravellerContact;
+
+    @Value("${ledger.enabled:false}")
+    private boolean ledgerEnabled;
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> myBookings(User user, String status, LocalDate from, LocalDate to, String q) {
@@ -71,13 +80,18 @@ public class GuideDeskService {
 
     @Transactional
     public Map<String, Object> confirm(User user, Long bookingId) {
+        if (enquiries != null && enquiries.enabled()) {
+            return enquiries.transition(user, bookingId, "mark-arranged", Map.of());
+        }
         Booking booking = editable(user, bookingId);
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new ConflictException("This booking changed");
         }
         booking.setStatus(BookingStatus.CONFIRMED);
         bookings.save(booking);
-        splitRecorder.recordConfirmed(booking);
+        if (ledgerEnabled) {
+            splitRecorder.recordConfirmed(booking);
+        }
         return toProvider(booking, staffSeesTotals(user));
     }
 
@@ -86,6 +100,12 @@ public class GuideDeskService {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("A reason is required");
         }
+        if (enquiries != null && enquiries.enabled()) {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("reasonCode", "OTHER");
+            body.put("note", reason.trim());
+            return enquiries.transition(user, bookingId, "not-proceeding", body);
+        }
         Booking booking = editable(user, bookingId);
         if (booking.getStatus() != BookingStatus.PENDING) {
             throw new ConflictException("This booking changed");
@@ -93,12 +113,17 @@ public class GuideDeskService {
         booking.setStatus(BookingStatus.DECLINED);
         booking.setDeclineReason(reason.trim());
         bookings.save(booking);
-        splitRecorder.voidLatest(booking.getId());
+        if (ledgerEnabled) {
+            splitRecorder.voidLatest(booking.getId());
+        }
         return toProvider(booking, staffSeesTotals(user));
     }
 
     @Transactional
     public Map<String, Object> complete(User user, Long bookingId) {
+        if (enquiries != null && enquiries.enabled()) {
+            return enquiries.transition(user, bookingId, "complete", Map.of());
+        }
         Booking booking = editable(user, bookingId);
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ConflictException("This booking changed");
@@ -110,10 +135,7 @@ public class GuideDeskService {
 
     @Transactional
     public Map<String, Object> markPaid(User user, Long bookingId) {
-        Booking booking = editable(user, bookingId);
-        booking.setPaymentStatus(PaymentStatus.PAID);
-        bookings.save(booking);
-        return toProvider(booking, staffSeesTotals(user));
+        throw new CodedException(410, "FEATURE_REMOVED", "On-site payment is not available");
     }
 
     @Transactional(readOnly = true)
@@ -311,6 +333,9 @@ public class GuideDeskService {
         body.put("totalAmount", booking.getTotalAmount());
         body.put("currency", "USD");
         body.put("status", booking.getStatus().name());
+        body.put("reference", booking.getReference());
+        body.put("threadId", booking.getThreadId());
+        body.put("arrangedState", booking.getArrangedState() == null ? "NONE" : booking.getArrangedState().name());
         body.put("paymentStatus", booking.getPaymentStatus().name());
         body.put("specialRequests", booking.getSpecialRequests());
         if (booking.getTourist() != null) {

@@ -151,6 +151,8 @@ public class BookingService {
                 .status(BookingStatus.PENDING)
                 .paymentStatus(PaymentStatus.PENDING)
                 .specialRequests(note)
+                .origin(com.seaandtea.entity.EnquiryVocabulary.BookingOrigin.LEGACY)
+                .sourceChannel(com.seaandtea.entity.EnquiryVocabulary.SourceChannel.LEGACY)
                 .build();
 
         booking = bookingRepository.save(booking);
@@ -165,20 +167,34 @@ public class BookingService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<BookingResponse> listMyBookings(String userEmail) {
         User tourist = requireUser(userEmail);
         return bookingRepository.findByTouristIdOrderByCreatedAtDesc(tourist.getId()).stream()
+                .map(this::lapse)
                 .map(this::toResponse)
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public BookingResponse getMyBooking(Long bookingId, String userEmail) {
         User tourist = requireUser(userEmail);
         Booking booking = bookingRepository.findByIdAndTouristId(bookingId, tourist.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Booking", bookingId));
+        return toResponse(lapse(booking));
+    }
+
+    public BookingResponse present(Booking booking) {
         return toResponse(booking);
+    }
+
+    private Booking lapse(Booking booking) {
+        BookingStatus before = booking.getStatus();
+        com.seaandtea.enquiry.EnquiryRules.lapseIfDue(booking, com.seaandtea.enquiry.EnquiryRules.todayInColombo());
+        if (before != booking.getStatus()) {
+            bookingRepository.save(booking);
+        }
+        return booking;
     }
 
     @Transactional
@@ -267,7 +283,30 @@ public class BookingService {
                 .touristEmail(booking.getTourist() == null ? null : booking.getTourist().getEmail())
                 .guideName(booking.getGuide() == null ? null : displayName(booking.getGuide().getUser()))
                 .createdAt(booking.getCreatedAt())
+                .reference(booking.getReference())
+                .threadId(booking.getThreadId())
+                .effectiveStatus(booking.getStatus() == null ? null : booking.getStatus().name())
+                .arrangedState(booking.getArrangedState() == null ? "NONE" : booking.getArrangedState().name())
+                .arrangedDate(booking.getArrangedDate())
+                .arrangedNote(booking.getArrangedNote())
+                .agreedTotal(booking.getAgreedTotal())
+                .agreedCurrency(booking.getAgreedCurrency())
+                .hint(hint(booking))
                 .build();
+    }
+
+    private static String hint(Booking booking) {
+        if (booking.getStatus() == Booking.BookingStatus.PENDING && booking.getRequestedAt() != null
+                && booking.getRequestedAt().isBefore(LocalDateTime.now().minusHours(48))) {
+            return "No reply yet — you can message again or try another guide.";
+        }
+        if (booking.getArrangedState() == com.seaandtea.entity.EnquiryVocabulary.ArrangedState.PROPOSED_BY_PROVIDER) {
+            return "Waiting for your confirmation";
+        }
+        if (booking.getArrangedState() == com.seaandtea.entity.EnquiryVocabulary.ArrangedState.PROPOSED_BY_TRAVELLER) {
+            return "Waiting for the traveller to confirm";
+        }
+        return null;
     }
 
     private static String displayName(User user) {
