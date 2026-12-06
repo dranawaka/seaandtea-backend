@@ -10,6 +10,7 @@ import com.seaandtea.exception.ResourceNotFoundException;
 import com.seaandtea.repository.NewsPostCommentRepository;
 import com.seaandtea.repository.NewsPostLikeRepository;
 import com.seaandtea.repository.NewsPostRepository;
+import com.seaandtea.repository.PageViewDailyRepository;
 import com.seaandtea.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,6 +33,7 @@ public class NewsPostService {
     private final NewsPostLikeRepository likeRepository;
     private final NewsPostCommentRepository commentRepository;
     private final UserRepository userRepository;
+    private final PageViewDailyRepository pageViews;
 
     @Transactional
     public NewsPostResponse createPost(NewsPostCreateRequest request, String authorEmail) {
@@ -220,6 +222,10 @@ public class NewsPostService {
         return source.substring(0, BODY_SUMMARY_MAX_LENGTH) + "...";
     }
 
+    private long viewCount(Long postId) {
+        return pageViews.sumByPageTypeAndPageId("ARTICLE", postId);
+    }
+
     private boolean isLikedByUser(Long postId, Long userId) {
         return userId != null && likeRepository.existsByPostIdAndUserId(postId, userId);
     }
@@ -239,6 +245,7 @@ public class NewsPostService {
                 .createdAt(post.getCreatedAt())
                 .likeCount(likeCount)
                 .commentCount(commentCount)
+                .viewCount(viewCount(post.getId()))
                 .likedByCurrentUser(isLikedByUser(post.getId(), currentUserId))
                 .build();
     }
@@ -259,6 +266,7 @@ public class NewsPostService {
                 .updatedAt(post.getUpdatedAt())
                 .likeCount(likeCount)
                 .commentCount(commentCount)
+                .viewCount(viewCount(post.getId()))
                 .likedByCurrentUser(isLikedByUser(post.getId(), currentUserId))
                 .comments(null)
                 .build();

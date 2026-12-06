@@ -9,7 +9,9 @@ import com.seaandtea.entity.PageViewDaily;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.TrafficPresence;
 import com.seaandtea.entity.User;
+import com.seaandtea.entity.NewsPost;
 import com.seaandtea.repository.GuideRepository;
+import com.seaandtea.repository.NewsPostRepository;
 import com.seaandtea.repository.PageViewDailyRepository;
 import com.seaandtea.repository.TourRepository;
 import com.seaandtea.repository.TrafficPresenceRepository;
@@ -41,12 +43,13 @@ public class TrafficService {
     private final TrafficPresenceRepository presence;
     private final TourRepository tours;
     private final GuideRepository guides;
+    private final NewsPostRepository articles;
 
     @Transactional
     public void recordView(TrafficViewRequest request, String countryHeader) {
         requireVisitorKey(request.getVisitorKey());
         String pageType = requirePageType(request.getPageType());
-        Long pageId = requirePageId(request.getPageId());
+        Long pageId = requirePageId(pageType, request.getPageId());
         String country = countryCode(countryHeader);
         LocalDate today = LocalDate.now();
         PageViewDaily row = pageViews
@@ -92,6 +95,10 @@ public class TrafficService {
                 .filter(row -> "GUIDE".equals(row.getPageType()) && row.getPageId() != null)
                 .map(TrafficPresence::getPageId)
                 .collect(Collectors.toSet()));
+        Map<Long, String> articleTitles = articleTitles(rows.stream()
+                .filter(row -> "ARTICLE".equals(row.getPageType()) && row.getPageId() != null)
+                .map(TrafficPresence::getPageId)
+                .collect(Collectors.toSet()));
 
         List<TrafficLiveResponse.Visitor> visitors = new ArrayList<>();
         Map<String, Long> byCountry = new LinkedHashMap<>();
@@ -102,7 +109,7 @@ public class TrafficService {
                     .path(row.getPath())
                     .pageType(row.getPageType())
                     .pageId(row.getPageId())
-                    .title(titleFor(row.getPageType(), row.getPageId(), row.getPath(), tourTitles, guideNames))
+                    .title(titleFor(row.getPageType(), row.getPageId(), row.getPath(), tourTitles, guideNames, articleTitles))
                     .country(country)
                     .city(row.getCity() == null ? "" : row.getCity())
                     .lastSeen(row.getLastSeen().atZone(ZoneId.systemDefault()).toOffsetDateTime().toString())
@@ -132,12 +139,22 @@ public class TrafficService {
                 ? pageViews.findAll()
                 : pageViews.findByViewDateGreaterThanEqual(startDate(normalized));
 
+        Map<Long, List<PageViewDaily>> homeRows = new LinkedHashMap<>();
+        Map<Long, List<PageViewDaily>> articleRows = new LinkedHashMap<>();
         Map<Long, List<PageViewDaily>> tourRows = new LinkedHashMap<>();
         Map<Long, List<PageViewDaily>> guideRows = new LinkedHashMap<>();
+        long homeViews = 0;
+        long articleViews = 0;
         long tourViews = 0;
         long guideViews = 0;
         for (PageViewDaily row : rows) {
-            if ("TOUR".equals(row.getPageType())) {
+            if ("HOME".equals(row.getPageType())) {
+                homeRows.computeIfAbsent(row.getPageId(), id -> new ArrayList<>()).add(row);
+                homeViews += row.getViewCount();
+            } else if ("ARTICLE".equals(row.getPageType())) {
+                articleRows.computeIfAbsent(row.getPageId(), id -> new ArrayList<>()).add(row);
+                articleViews += row.getViewCount();
+            } else if ("TOUR".equals(row.getPageType())) {
                 tourRows.computeIfAbsent(row.getPageId(), id -> new ArrayList<>()).add(row);
                 tourViews += row.getViewCount();
             } else if ("GUIDE".equals(row.getPageType())) {
@@ -148,11 +165,17 @@ public class TrafficService {
 
         Map<Long, String> tourTitles = tourTitles(tourRows.keySet());
         Map<Long, String> guideNames = guideNames(guideRows.keySet());
+        Map<Long, String> articleTitles = articleTitles(articleRows.keySet());
+        List<TrafficPagesResponse.PageViews> homePages = pageList(homeRows, Map.of(1L, "Home"), "Home");
 
         return TrafficPagesResponse.builder()
                 .range(normalized)
+                .homeViews(homeViews)
+                .homeCountries(homePages.isEmpty() ? List.of() : homePages.get(0).getCountries())
+                .articleViews(articleViews)
                 .tourViews(tourViews)
                 .guideViews(guideViews)
+                .articles(pageList(articleRows, articleTitles, "Article"))
                 .tours(pageList(tourRows, tourTitles, "Tour"))
                 .guides(pageList(guideRows, guideNames, "Guide"))
                 .build();
@@ -186,6 +209,17 @@ public class TrafficService {
                 .toList();
     }
 
+    private Map<Long, String> articleTitles(java.util.Collection<Long> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, String> titles = new LinkedHashMap<>();
+        for (NewsPost post : articles.findAllById(ids)) {
+            titles.put(post.getId(), post.getTitle());
+        }
+        return titles;
+    }
+
     private Map<Long, String> tourTitles(java.util.Collection<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Map.of();
@@ -217,7 +251,20 @@ public class TrafficService {
         return (first + " " + last).trim();
     }
 
-    private static String titleFor(String pageType, Long pageId, String path, Map<Long, String> tourTitles, Map<Long, String> guideNames) {
+    private static String titleFor(
+            String pageType,
+            Long pageId,
+            String path,
+            Map<Long, String> tourTitles,
+            Map<Long, String> guideNames,
+            Map<Long, String> articleTitles) {
+        if ("HOME".equals(pageType)) {
+            return "Home";
+        }
+        if ("ARTICLE".equals(pageType) && pageId != null) {
+            String title = articleTitles.get(pageId);
+            return title == null || title.isBlank() ? "Article " + pageId : title;
+        }
         if ("TOUR".equals(pageType) && pageId != null) {
             String title = tourTitles.get(pageId);
             return title == null || title.isBlank() ? "Tour " + pageId : title;
@@ -292,16 +339,22 @@ public class TrafficService {
 
     private static String requirePageType(String pageType) {
         if (pageType == null) {
-            throw new IllegalArgumentException("pageType must be TOUR or GUIDE");
+            throw new IllegalArgumentException("pageType must be HOME, ARTICLE, TOUR, or GUIDE");
         }
         String value = pageType.trim().toUpperCase(Locale.ROOT);
-        if (!"TOUR".equals(value) && !"GUIDE".equals(value)) {
-            throw new IllegalArgumentException("pageType must be TOUR or GUIDE");
+        if (!"HOME".equals(value) && !"ARTICLE".equals(value) && !"TOUR".equals(value) && !"GUIDE".equals(value)) {
+            throw new IllegalArgumentException("pageType must be HOME, ARTICLE, TOUR, or GUIDE");
         }
         return value;
     }
 
-    private static Long requirePageId(Long pageId) {
+    private static Long requirePageId(String pageType, Long pageId) {
+        if ("HOME".equals(pageType)) {
+            if (pageId == null || pageId != 1L) {
+                throw new IllegalArgumentException("pageId must be 1 for the home page");
+            }
+            return 1L;
+        }
         if (pageId == null || pageId < 1) {
             throw new IllegalArgumentException("pageId must be a positive number");
         }
@@ -317,7 +370,8 @@ public class TrafficService {
         if (typeBlank || idBlank) {
             throw new IllegalArgumentException("pageType and pageId must be sent together");
         }
-        return new PageTarget(requirePageType(pageType), requirePageId(pageId));
+        String type = requirePageType(pageType);
+        return new PageTarget(type, requirePageId(type, pageId));
     }
 
     static String cleanPath(String path) {

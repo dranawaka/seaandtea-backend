@@ -26,6 +26,7 @@ public class NewsPostResponse {
     private LocalDateTime updatedAt;
     private long likeCount;
     private long commentCount;
+    private long viewCount;
     private Boolean likedByCurrentUser;
     private List<NewsPostCommentResponse> comments;
 }

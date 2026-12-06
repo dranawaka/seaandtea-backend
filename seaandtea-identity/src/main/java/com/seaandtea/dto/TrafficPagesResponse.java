@@ -9,8 +9,12 @@ import java.util.List;
 @Builder
 public class TrafficPagesResponse {
     String range;
+    long homeViews;
+    List<CountryViews> homeCountries;
+    long articleViews;
     long tourViews;
     long guideViews;
+    List<PageViews> articles;
     List<PageViews> tours;
     List<PageViews> guides;
 

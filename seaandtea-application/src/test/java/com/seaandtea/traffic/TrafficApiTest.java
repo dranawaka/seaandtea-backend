@@ -1,9 +1,11 @@
 package com.seaandtea.traffic;
 
 import com.seaandtea.entity.Guide;
+import com.seaandtea.entity.NewsPost;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.User;
 import com.seaandtea.repository.GuideRepository;
+import com.seaandtea.repository.NewsPostRepository;
 import com.seaandtea.repository.TourRepository;
 import com.seaandtea.repository.UserRepository;
 import com.seaandtea.security.JwtService;
@@ -43,6 +45,9 @@ class TrafficApiTest {
     private TourRepository tours;
 
     @Autowired
+    private NewsPostRepository articles;
+
+    @Autowired
     private JwtService jwtService;
 
     @MockBean
@@ -52,6 +57,7 @@ class TrafficApiTest {
     private String userToken;
     private Long tourId;
     private Long guideId;
+    private Long articleId;
 
     @BeforeEach
     void fixtures() {
@@ -71,6 +77,12 @@ class TrafficApiTest {
                 .title("Tea trail " + UUID.randomUUID())
                 .category(Tour.TourCategory.TEA_TOURS)
                 .durationHours(4)
+                .build()).getId();
+        articleId = articles.save(NewsPost.builder()
+                .title("Home tea " + UUID.randomUUID())
+                .body("A short story from the hills.")
+                .author(admin)
+                .isPublished(true)
                 .build()).getId();
     }
 
@@ -117,6 +129,29 @@ class TrafficApiTest {
                 .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].country").value(org.hamcrest.Matchers.hasItem("LK")))
                 .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].city").value(org.hamcrest.Matchers.hasItem("Colombo Fort")))
                 .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].title").value(org.hamcrest.Matchers.hasItem(title)));
+
+        String articleTitle = articles.findById(articleId).orElseThrow().getTitle();
+        mockMvc.perform(post("/api/v1/traffic/view")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("x-vercel-ip-country", "GB")
+                        .content("{\"visitorKey\":\"" + visitor + "\",\"pageType\":\"HOME\",\"pageId\":1}"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/v1/traffic/view")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("x-vercel-ip-country", "GB")
+                        .content("{\"visitorKey\":\"" + visitor + "\",\"pageType\":\"ARTICLE\",\"pageId\":" + articleId + "}"))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/v1/admin/traffic/pages").param("range", "7d")
+                        .header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.homeViews").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.articleViews").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
+                .andExpect(jsonPath("$.articles[?(@.pageId == " + articleId + ")].title").value(org.hamcrest.Matchers.hasItem(articleTitle)));
+
+        mockMvc.perform(get("/api/v1/news/" + articleId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.viewCount").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)));
 
         mockMvc.perform(post("/api/v1/traffic/view")
                         .contentType(MediaType.APPLICATION_JSON)
