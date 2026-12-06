@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import com.seaandtea.entity.EnquiryVocabulary.MessageKind;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -40,8 +42,34 @@ public class Message {
     @JoinColumn(name = "handled_by_user_id")
     private User handledBy;
     
-    @Column(nullable = false)
+    @Column(nullable = false, length = 8000)
     private String message;
+
+    @Column(name = "conversation_id")
+    private Long conversationId;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "kind")
+    @Builder.Default
+    private MessageKind kind = MessageKind.USER;
+
+    @Column(name = "system_event_type", length = 60)
+    private String systemEventType;
+
+    @Column(name = "payload_json", length = 4000)
+    private String payloadJson;
+
+    @Column(name = "client_message_id", length = 80)
+    private String clientMessageId;
+
+    @Column(name = "flags", length = 120)
+    private String flags;
+
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
+    @Column(name = "deleted_reason", length = 40)
+    private String deletedReason;
     
     @Column(name = "is_read")
     private Boolean isRead = false;
@@ -52,6 +80,12 @@ public class Message {
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
+        if (kind == null) {
+            kind = MessageKind.USER;
+        }
+        if (isRead == null) {
+            isRead = false;
+        }
     }
 }
 

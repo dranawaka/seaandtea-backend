@@ -88,6 +88,20 @@ cloudinary:
 agencies:
   enabled: ${AGENCIES_ENABLED:true}
 
+payments:
+  mode: ${PAYMENTS_MODE:OFFSITE}
+
+enquiries:
+  enabled: ${ENQUIRIES_ENABLED:true}
+  sweeper:
+    secret: ${ENQUIRIES_SWEEPER_SECRET:}
+
+ledger:
+  enabled: ${LEDGER_ENABLED:false}
+
+chat:
+  polling-enabled: true
+
 bookings:
   provider-sees-traveller-contact: false
   platform-fee-bps: 0

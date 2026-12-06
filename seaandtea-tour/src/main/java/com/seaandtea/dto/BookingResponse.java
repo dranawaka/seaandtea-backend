@@ -29,4 +29,14 @@ public class BookingResponse {
     private String touristEmail;
     private String guideName;
     private LocalDateTime createdAt;
+    private String reference;
+    private Long threadId;
+    private String effectiveStatus;
+    private String arrangedState;
+    private LocalDate arrangedDate;
+    private String arrangedNote;
+    private BigDecimal agreedTotal;
+    private String agreedCurrency;
+    private String hint;
+    private Long unreadCount;
 }

@@ -16,8 +16,10 @@ import com.seaandtea.repository.AgencyRepository;
 import com.seaandtea.repository.BookingRepository;
 import com.seaandtea.repository.MessageRepository;
 import com.seaandtea.repository.UserRepository;
+import com.seaandtea.enquiry.EnquiryBridge;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -40,6 +42,9 @@ public class MessageService {
     private final BookingRepository bookingRepository;
     private final AgencyRepository agencyRepository;
     private final AgencyMemberRepository agencyMemberRepository;
+
+    @Autowired(required = false)
+    private EnquiryBridge enquiryBridge;
 
     @Transactional
     public MessageResponse sendMessage(MessageCreateRequest request, String senderEmail) {
@@ -79,6 +84,9 @@ public class MessageService {
                 .isRead(false)
                 .build();
         message = messageRepository.save(message);
+        if (enquiryBridge != null) {
+            enquiryBridge.afterLegacyMessage(message);
+        }
 
         log.info("Message sent from user {} to user {}", sender.getId(), receiver.getId());
         return toMessageResponse(message);
@@ -117,7 +125,6 @@ public class MessageService {
             result.add(ConversationResponse.builder()
                     .partnerId(partner.getId())
                     .partnerName(partner.getFirstName() + " " + partner.getLastName())
-                    .partnerEmail(partner.getEmail())
                     .partnerRole(partner.getRole().name())
                     .lastMessagePreview(lastMessagePreview)
                     .lastMessageAt(lastAt)

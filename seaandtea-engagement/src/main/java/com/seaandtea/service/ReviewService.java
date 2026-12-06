@@ -3,10 +3,12 @@ package com.seaandtea.service;
 import com.seaandtea.dto.OverallRatingResponse;
 import com.seaandtea.dto.ReviewCreateRequest;
 import com.seaandtea.dto.ReviewResponse;
+import com.seaandtea.enquiry.EnquiryRules;
 import com.seaandtea.entity.Booking;
 import com.seaandtea.entity.Guide;
 import com.seaandtea.entity.Review;
 import com.seaandtea.entity.User;
+import com.seaandtea.exception.CodedException;
 import com.seaandtea.repository.BookingRepository;
 import com.seaandtea.repository.GuideRepository;
 import com.seaandtea.repository.ReviewRepository;
@@ -38,15 +40,14 @@ public class ReviewService {
         User user = userRepository.findByEmail(userEmail)
                 .orElseThrow(() -> new IllegalArgumentException("User not found"));
 
-        Booking booking = bookingRepository.findByIdAndTouristIdAndStatus(
-                        request.getBookingId(),
-                        user.getId(),
-                        Booking.BookingStatus.COMPLETED)
-                .orElseThrow(() -> new IllegalStateException(
-                        "Booking not found, or not completed, or you are not the tourist for this booking"));
-
-        if (reviewRepository.existsByBookingId(booking.getId())) {
-            throw new IllegalStateException("You have already submitted a review for this booking");
+        Booking booking = bookingRepository.findByIdAndTouristId(request.getBookingId(), user.getId())
+                .orElseThrow(() -> new CodedException(404, "NOT_FOUND", "Booking not found"));
+        String block = EnquiryRules.reviewBlock(
+                booking,
+                reviewRepository.existsByBookingId(booking.getId()),
+                EnquiryRules.todayInColombo());
+        if (block != null) {
+            throw new CodedException(403, block, "This trip can't be reviewed yet");
         }
 
         Review review = Review.builder()

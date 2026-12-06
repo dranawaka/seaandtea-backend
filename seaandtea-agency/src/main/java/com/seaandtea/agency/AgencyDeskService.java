@@ -511,7 +511,6 @@ public class AgencyDeskService {
         body.put("description", agency.getDescription());
         body.put("logoUrl", agency.getLogoUrl());
         body.put("coverUrl", agency.getCoverUrl());
-        body.put("publicPhone", agency.getPublicPhone());
         body.put("website", agency.getWebsite());
         body.put("city", agency.getCity());
         body.put("languages", agency.getLanguages());

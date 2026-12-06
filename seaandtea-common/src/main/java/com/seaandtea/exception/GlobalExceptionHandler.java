@@ -53,6 +53,28 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(response);
     }
 
+    @ExceptionHandler(CodedException.class)
+    public ResponseEntity<Map<String, Object>> handleCoded(CodedException ex, WebRequest request) {
+        int status = ex.getStatus();
+        Map<String, Object> response = new HashMap<>();
+        response.put("timestamp", LocalDateTime.now());
+        response.put("status", status);
+        response.put("error", org.springframework.http.HttpStatus.resolve(status) == null
+                ? "Error"
+                : org.springframework.http.HttpStatus.resolve(status).getReasonPhrase());
+        response.put("message", ex.getMessage());
+        response.put("code", ex.getCode());
+        if (ex.getFlags() != null && !ex.getFlags().isEmpty()) {
+            response.put("flags", ex.getFlags());
+        }
+        response.put("path", request.getDescription(false).replace("uri=", ""));
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(status);
+        if (ex.getRetryAfterSeconds() != null) {
+            builder.header("Retry-After", String.valueOf(ex.getRetryAfterSeconds()));
+        }
+        return builder.body(response);
+    }
+
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgumentException(
             IllegalArgumentException ex, WebRequest request) {

@@ -579,12 +579,15 @@ public class GuideService {
     }
     
     /**
-     * Public guide payloads omit the account email and verification files.
-     * Business listing fields such as company phone and address stay visible.
+     * Public guide payloads omit the account email, public phone, public e-mail, and verification files.
+     * The guide's own website can stay on the public profile.
      */
     private GuideProfileResponse toPublicResponse(Guide guide) {
         GuideProfileResponse response = mapToResponse(guide);
         response.setUserEmail(null);
+        response.setPublicEmail(null);
+        response.setPublicPhone(null);
+        response.setPublicPhoneSecondary(null);
         response.setVerificationDocuments(null);
         if (response.getSpecialties() != null) {
             response.getSpecialties().forEach(specialty -> specialty.setCertificationUrl(null));
