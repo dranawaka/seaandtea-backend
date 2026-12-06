@@ -105,11 +105,6 @@ public class BookingController {
         return act(id, "dispute", body, authentication);
     }
 
-    @PostMapping("/{id}/complete")
-    public Map<String, Object> complete(@PathVariable Long id, Authentication authentication) {
-        return act(id, "complete", Map.of(), authentication);
-    }
-
     @PostMapping("/{id}/not-proceeding")
     public Map<String, Object> notProceeding(@PathVariable Long id, @RequestBody(required = false) Map<String, Object> body, Authentication authentication) {
         return act(id, "not-proceeding", body, authentication);
