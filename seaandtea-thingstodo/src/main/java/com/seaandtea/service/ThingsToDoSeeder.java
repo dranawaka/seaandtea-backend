@@ -1,6 +1,7 @@
 package com.seaandtea.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.seaandtea.config.CatalogCaching.EvictCatalog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seaandtea.entity.Activity;
 import com.seaandtea.entity.ActivityCategory;
@@ -62,11 +63,13 @@ public class ThingsToDoSeeder implements ApplicationRunner {
     private final RestaurantRepository restaurantRepository;
 
     @Override
+    @EvictCatalog
     @Transactional
     public void run(ApplicationArguments args) throws Exception {
         seed();
     }
 
+    @EvictCatalog
     @Transactional
     public void seed() throws Exception {
         JsonNode root = objectMapper.readTree(new ClassPathResource("seed/things-to-do-seed.json").getInputStream());

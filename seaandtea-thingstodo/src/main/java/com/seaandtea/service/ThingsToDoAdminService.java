@@ -1,5 +1,6 @@
 package com.seaandtea.service;
 
+import com.seaandtea.config.CatalogCaching.EvictCatalog;
 import com.seaandtea.dto.AdminDtos.ActivityInput;
 import com.seaandtea.dto.AdminDtos.AdminRow;
 import com.seaandtea.dto.AdminDtos.EventInput;
@@ -104,6 +105,7 @@ public class ThingsToDoAdminService {
         return restaurant;
     }
 
+    @EvictCatalog
     public Activity createActivity(ActivityInput input) {
         Activity activity = new Activity();
         applyActivity(activity, input, null);
@@ -112,6 +114,7 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public Activity updateActivity(Long id, ActivityInput input) {
         Activity activity = getActivity(id);
         applyActivity(activity, input, id);
@@ -121,6 +124,7 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public void deleteActivity(Long id) {
         if (!activityRepository.existsById(id)) {
             throw new ResourceNotFoundException("Activity", id);
@@ -129,6 +133,7 @@ public class ThingsToDoAdminService {
         activityRepository.deleteById(id);
     }
 
+    @EvictCatalog
     public Event createEvent(EventInput input) {
         Event event = new Event();
         applyEvent(event, input, null);
@@ -137,6 +142,7 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public Event updateEvent(Long id, EventInput input) {
         Event event = getEvent(id);
         applyEvent(event, input, id);
@@ -146,11 +152,13 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public void deleteEvent(Long id) {
         Event event = getEvent(id);
         eventRepository.delete(event);
     }
 
+    @EvictCatalog
     public Restaurant createRestaurant(RestaurantInput input) {
         Restaurant restaurant = new Restaurant();
         applyRestaurant(restaurant, input, null);
@@ -159,6 +167,7 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public Restaurant updateRestaurant(Long id, RestaurantInput input) {
         Restaurant restaurant = getRestaurant(id);
         applyRestaurant(restaurant, input, id);
@@ -168,10 +177,12 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public void deleteRestaurant(Long id) {
         restaurantRepository.delete(getRestaurant(id));
     }
 
+    @EvictCatalog
     public ThingBase setStatus(ThingType type, Long id, StatusInput input, Authentication authentication) {
         if (input == null || input.getStatus() == null) {
             throw new IllegalArgumentException("status is required");
@@ -204,6 +215,7 @@ public class ThingsToDoAdminService {
         return saved;
     }
 
+    @EvictCatalog
     public EventOccurrence addOccurrence(Long eventId, OccurrenceInput input) {
         Event event = getEvent(eventId);
         validateOccurrence(input);
@@ -216,6 +228,7 @@ public class ThingsToDoAdminService {
         return occurrenceRepository.save(occurrence);
     }
 
+    @EvictCatalog
     public EventOccurrence updateOccurrence(Long id, OccurrenceInput input) {
         EventOccurrence occurrence = occurrenceRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Event occurrence", id));
@@ -229,6 +242,7 @@ public class ThingsToDoAdminService {
         return occurrenceRepository.save(occurrence);
     }
 
+    @EvictCatalog
     public void deleteOccurrence(Long id) {
         if (!occurrenceRepository.existsById(id)) {
             throw new ResourceNotFoundException("Event occurrence", id);
@@ -236,6 +250,7 @@ public class ThingsToDoAdminService {
         occurrenceRepository.deleteById(id);
     }
 
+    @EvictCatalog
     public String attachImage(String type, Long id, String imageUrl, String altText) {
         ThingType thingType = parseType(type);
         switch (thingType) {

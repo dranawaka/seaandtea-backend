@@ -37,6 +37,7 @@ import com.seaandtea.entity.RestaurantImage;
 import com.seaandtea.entity.ThingImageBase;
 import com.seaandtea.entity.ThingSourceBase;
 import com.seaandtea.entity.ThingStatus;
+import com.seaandtea.config.CatalogCaching.CacheCatalog;
 import com.seaandtea.entity.ThingType;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.exception.ResourceNotFoundException;
@@ -58,9 +59,11 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -84,6 +87,7 @@ public class ThingsToDoQueryService {
         return month;
     }
 
+    @CacheCatalog
     public Summary summary(Integer month, String destination) {
         int resolved = month(month);
         List<Tour> tours = linkService.activeTours();
@@ -123,6 +127,7 @@ public class ThingsToDoQueryService {
                 .build();
     }
 
+    @CacheCatalog
     public Page<ActivityCard> activities(String q, List<String> destinations, ActivityCategory category,
                                          ActivityRegion region, Difficulty difficulty, Integer month,
                                          Boolean inSeason, String sort, int page, int size) {
@@ -147,6 +152,7 @@ public class ThingsToDoQueryService {
         return page(filtered, page, size);
     }
 
+    @CacheCatalog
     public ActivityDetail activity(String slug, Integer month) {
         int resolved = month(month == null ? null : month);
         Activity activity = publishedActivity(slug);
@@ -187,11 +193,13 @@ public class ThingsToDoQueryService {
                 .build();
     }
 
+    @CacheCatalog
     public ThingTours activityTours(String slug, int size) {
         Activity activity = publishedActivity(slug);
         return linkService.toResponse(linkService.matchActivity(activity, linkService.activeTours()), size);
     }
 
+    @CacheCatalog
     public Page<EventCard> events(String q, String destination, EventType type, Tradition tradition, Integer month,
                                    LocalDate from, LocalDate to, Boolean free, String tag, Boolean confirmedOnly,
                                    String sort, int page, int size) {
@@ -221,6 +229,7 @@ public class ThingsToDoQueryService {
         return page(filtered, page, size);
     }
 
+    @CacheCatalog
     public EventDetail event(String slug) {
         Event event = publishedEvent(slug);
         return EventDetail.builder()
@@ -258,7 +267,7 @@ public class ThingsToDoQueryService {
                 .priceNote(event.getPriceNote())
                 .priceFrom(event.getPriceFrom())
                 .priceCurrency(event.getPriceCurrency())
-                .tags(event.getTags())
+                .tags(copyTags(event))
                 .interestCount(interestCount(event))
                 .occurrences(event.getOccurrences().stream().map(this::occurrenceDetail).toList())
                 .gallery(event.getImages().stream().map(this::image).toList())
@@ -269,11 +278,13 @@ public class ThingsToDoQueryService {
                 .build();
     }
 
+    @CacheCatalog
     public ThingTours eventTours(String slug, int size) {
         Event event = publishedEvent(slug);
         return linkService.toResponse(linkService.matchEvent(event, linkService.activeTours()), size);
     }
 
+    @CacheCatalog
     public List<EventCard> related(String slug, int size) {
         Event event = publishedEvent(slug);
         int limit = size <= 0 ? 3 : Math.min(size, 12);
@@ -288,6 +299,7 @@ public class ThingsToDoQueryService {
                 .toList();
     }
 
+    @CacheCatalog
     public List<CalendarEntry> calendar(String month, EventType type) {
         if (month == null || !month.matches("\\d{4}-\\d{2}")) {
             throw new IllegalArgumentException("month must be YYYY-MM");
@@ -323,12 +335,14 @@ public class ThingsToDoQueryService {
         return items;
     }
 
+    @CacheCatalog
     public List<EventSitemapEntry> eventSitemap() {
         return publishedEvents().stream()
                 .map(event -> EventSitemapEntry.builder().slug(event.getSlug()).updatedAt(event.getUpdatedAt()).build())
                 .toList();
     }
 
+    @CacheCatalog
     public Page<RestaurantCard> restaurants(String q, String destination, Cuisine cuisine, PriceTier priceTier,
                                              Dietary dietary, String sort, int page, int size) {
         if (sort != null && !sort.isBlank() && !sort.equals("name") && !sort.equals("tier")) {
@@ -352,6 +366,7 @@ public class ThingsToDoQueryService {
         return page(filtered, page, size);
     }
 
+    @CacheCatalog
     public RestaurantDetail restaurant(String slug) {
         Restaurant restaurant = publishedRestaurant(slug);
         return RestaurantDetail.builder()
@@ -384,17 +399,20 @@ public class ThingsToDoQueryService {
                 .build();
     }
 
+    @CacheCatalog
     public ThingTours restaurantTours(String slug, int size) {
         Restaurant restaurant = publishedRestaurant(slug);
         return linkService.toResponse(linkService.matchRestaurant(restaurant, linkService.activeTours()), size);
     }
 
+    @CacheCatalog
     public List<DestinationCard> destinations() {
         return destinationRepository.findByActiveTrueOrderByNameAsc().stream()
                 .map(this::destinationCard)
                 .toList();
     }
 
+    @CacheCatalog
     public DestinationBundle bundle(String slug) {
         Destination destination = destinationRepository.findBySlug(slug)
                 .filter(Destination::isActive)
@@ -421,6 +439,7 @@ public class ThingsToDoQueryService {
                 .build();
     }
 
+    @CacheCatalog
     public List<SitemapEntry> sitemap() {
         List<SitemapEntry> entries = new ArrayList<>();
         publishedActivities().forEach(activity -> entries.add(SitemapEntry.builder()
@@ -462,6 +481,13 @@ public class ThingsToDoQueryService {
         return Ref.builder().slug(alternative.getSlug()).name(alternative.getTitle()).build();
     }
 
+    private Set<String> copyTags(Event event) {
+        if (event.getTags() == null || event.getTags().isEmpty()) {
+            return Set.of();
+        }
+        return new LinkedHashSet<>(event.getTags());
+    }
+
     private EventCard eventCard(Event event) {
         return EventCard.builder()
                 .slug(event.getSlug())
@@ -483,7 +509,7 @@ public class ThingsToDoQueryService {
                 .free(event.getFree())
                 .priceFrom(event.getPriceFrom())
                 .priceCurrency(event.getPriceCurrency())
-                .tags(event.getTags())
+                .tags(copyTags(event))
                 .islandWide(event.getIslandWide())
                 .build();
     }

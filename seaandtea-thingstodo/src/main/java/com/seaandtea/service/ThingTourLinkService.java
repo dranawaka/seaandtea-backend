@@ -1,5 +1,6 @@
 package com.seaandtea.service;
 
+import com.seaandtea.config.CatalogCaching.EvictCatalog;
 import com.seaandtea.dto.ThingDtos.GuideChip;
 import com.seaandtea.dto.ThingDtos.ThingTours;
 import com.seaandtea.dto.ThingDtos.TourLinkRequest;
@@ -135,6 +136,7 @@ public class ThingTourLinkService {
         return rows;
     }
 
+    @EvictCatalog
     @Transactional
     public void replaceTourLinks(Long tourId, List<TourLinkRequest> links, Authentication authentication) {
         requireEditor(tourId, authentication);

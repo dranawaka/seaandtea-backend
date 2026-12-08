@@ -21,6 +21,8 @@ things-to-do:
     enabled: false
 
 catalog:
+  cache:
+    enabled: false
   ceylon-my-dream:
     seed: false
 

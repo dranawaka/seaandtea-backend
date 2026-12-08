@@ -1,6 +1,7 @@
 package com.seaandtea.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.seaandtea.config.CatalogCaching.EvictCatalog;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seaandtea.entity.DateStatus;
 import com.seaandtea.entity.Destination;
@@ -44,6 +45,7 @@ public class EventsSeedImporter {
     private final EventRepository events;
     private final DestinationRepository destinations;
 
+    @EvictCatalog
     @Transactional
     public List<String> importSeed(boolean apply, boolean force) throws Exception {
         JsonNode root = objectMapper.readTree(new ClassPathResource("seed/events-seed.json").getInputStream());

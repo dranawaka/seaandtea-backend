@@ -157,6 +157,10 @@ things-to-do:
   deploy-hook-url: ${THINGS_TO_DO_DEPLOY_HOOK_URL:}
 
 catalog:
+  cache:
+    enabled: ${CATALOG_CACHE_ENABLED:true}
+    ttl-seconds: ${CATALOG_CACHE_TTL_SECONDS:60}
+    maximum-size: ${CATALOG_CACHE_MAX_SIZE:500}
   ceylon-my-dream:
     seed: false
 

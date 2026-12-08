@@ -1,5 +1,6 @@
 package com.seaandtea.service;
 
+import com.seaandtea.config.CatalogCaching.EvictCatalog;
 import com.seaandtea.dto.ThingDtos.InterestResult;
 import com.seaandtea.entity.Event;
 import com.seaandtea.entity.EventInterest;
@@ -28,6 +29,7 @@ public class EventInterestService {
     private final EventInterestRepository interests;
     private final UserRepository users;
 
+    @EvictCatalog
     @Transactional
     public InterestResult save(String slug, Long occurrenceId, Authentication authentication) {
         User user = requireUser(authentication);
@@ -51,6 +53,7 @@ public class EventInterestService {
         return result(true, event.getId());
     }
 
+    @EvictCatalog
     @Transactional
     public InterestResult remove(String slug, Authentication authentication) {
         User user = requireUser(authentication);
