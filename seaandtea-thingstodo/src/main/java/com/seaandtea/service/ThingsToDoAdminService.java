@@ -86,27 +86,36 @@ public class ThingsToDoAdminService {
     }
 
     public Activity getActivity(Long id) {
-        return activityRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Activity", id));
+        Activity activity = activityRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Activity", id));
+        touch(activity);
+        return activity;
     }
 
     public Event getEvent(Long id) {
-        return eventRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Event", id));
+        Event event = eventRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Event", id));
+        touch(event);
+        return event;
     }
 
     public Restaurant getRestaurant(Long id) {
-        return restaurantRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Restaurant", id));
+        Restaurant restaurant = restaurantRepository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Restaurant", id));
+        touch(restaurant);
+        return restaurant;
     }
 
     public Activity createActivity(ActivityInput input) {
         Activity activity = new Activity();
         applyActivity(activity, input, null);
-        return activityRepository.save(activity);
+        Activity saved = activityRepository.save(activity);
+        touch(saved);
+        return saved;
     }
 
     public Activity updateActivity(Long id, ActivityInput input) {
         Activity activity = getActivity(id);
         applyActivity(activity, input, id);
         Activity saved = activityRepository.save(activity);
+        touch(saved);
         deployHook.ping();
         return saved;
     }
@@ -122,13 +131,16 @@ public class ThingsToDoAdminService {
     public Event createEvent(EventInput input) {
         Event event = new Event();
         applyEvent(event, input, null);
-        return eventRepository.save(event);
+        Event saved = eventRepository.save(event);
+        touch(saved);
+        return saved;
     }
 
     public Event updateEvent(Long id, EventInput input) {
         Event event = getEvent(id);
         applyEvent(event, input, id);
         Event saved = eventRepository.save(event);
+        touch(saved);
         deployHook.ping();
         return saved;
     }
@@ -141,13 +153,16 @@ public class ThingsToDoAdminService {
     public Restaurant createRestaurant(RestaurantInput input) {
         Restaurant restaurant = new Restaurant();
         applyRestaurant(restaurant, input, null);
-        return restaurantRepository.save(restaurant);
+        Restaurant saved = restaurantRepository.save(restaurant);
+        touch(saved);
+        return saved;
     }
 
     public Restaurant updateRestaurant(Long id, RestaurantInput input) {
         Restaurant restaurant = getRestaurant(id);
         applyRestaurant(restaurant, input, id);
         Restaurant saved = restaurantRepository.save(restaurant);
+        touch(saved);
         deployHook.ping();
         return saved;
     }
@@ -181,6 +196,7 @@ public class ThingsToDoAdminService {
             case EVENT -> eventRepository.save((Event) thing);
             case RESTAURANT -> restaurantRepository.save((Restaurant) thing);
         };
+        touch(saved);
         if (input.getStatus() == ThingStatus.PUBLISHED) {
             deployHook.ping();
         }
@@ -301,12 +317,12 @@ public class ThingsToDoAdminService {
         activity.setSeoTitle(input.getSeoTitle());
         activity.setSeoDescription(input.getSeoDescription());
         activity.setNeedsVerification(input.getNeedsVerification());
-        activity.getTourCategories().clear();
         if (input.getTourCategories() != null) {
+            activity.getTourCategories().clear();
             activity.getTourCategories().addAll(input.getTourCategories());
         }
-        activity.getNearbyDestinations().clear();
         if (input.getNearbyDestinationSlugs() != null) {
+            activity.getNearbyDestinations().clear();
             for (String slug : input.getNearbyDestinationSlugs()) {
                 activity.getNearbyDestinations().add(destination(slug));
             }
@@ -367,6 +383,8 @@ public class ThingsToDoAdminService {
         event.setHeroImageUrl(input.getHeroImageUrl());
         event.setHeroImageAlt(blankToNull(input.getHeroImageAlt()));
         event.setHeroImageCredit(blankToNull(input.getHeroImageCredit()));
+        event.setHeroFocusX(focus(input.getHeroFocusX(), "heroFocusX"));
+        event.setHeroFocusY(focus(input.getHeroFocusY(), "heroFocusY"));
         event.setLatitude(coordinate(input.getLatitude(), -90, 90, "latitude"));
         event.setLongitude(coordinate(input.getLongitude(), -180, 180, "longitude"));
         event.setSeoTitle(input.getSeoTitle());
@@ -590,6 +608,45 @@ public class ThingsToDoAdminService {
             throw new IllegalStateException("Slug already exists: " + slug);
         }
         return slug;
+    }
+
+    private void touch(ThingBase thing) {
+        if (thing.getDestination() != null) {
+            thing.getDestination().getName();
+        }
+        if (thing instanceof Activity activity) {
+            activity.getSeasonMonths().size();
+            activity.getSources().size();
+            activity.getImages().size();
+            activity.getTourCategories().size();
+            activity.getNearbyDestinationSlugs().size();
+            if (activity.getSeasonalAlternative() != null) {
+                activity.getSeasonalAlternative().getSlug();
+            }
+        } else if (thing instanceof Event event) {
+            event.getOccurrences().size();
+            event.getSources().size();
+            event.getImages().size();
+            event.getTags().size();
+        } else if (thing instanceof Restaurant restaurant) {
+            restaurant.getCuisines().size();
+            restaurant.getDietary().size();
+            if (restaurant.getGoodFor() != null) {
+                restaurant.getGoodFor().size();
+            }
+            restaurant.getSources().size();
+            restaurant.getImages().size();
+        }
+    }
+
+    private Integer focus(Integer value, String field) {
+        if (value == null) {
+            return 50;
+        }
+        if (value < 0 || value > 100) {
+            throw new IllegalArgumentException(field + " must be between 0 and 100");
+        }
+        return value;
     }
 
     private Destination destination(String slug) {

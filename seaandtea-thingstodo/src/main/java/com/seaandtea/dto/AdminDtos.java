@@ -70,8 +70,8 @@ public final class AdminDtos {
         private String seasonNote;
         private Integer typicalDurationMinutes;
         private String bestTimeOfDay;
-        private List<Tour.TourCategory> tourCategories = new ArrayList<>();
-        private List<String> nearbyDestinationSlugs = new ArrayList<>();
+        private List<Tour.TourCategory> tourCategories;
+        private List<String> nearbyDestinationSlugs;
         private String seasonalAlternativeSlug;
         private String responsibleTravelNote;
         private String officialUrl;
@@ -115,6 +115,8 @@ public final class AdminDtos {
         private List<String> tags = new ArrayList<>();
         private String heroImageAlt;
         private String heroImageCredit;
+        private Integer heroFocusX;
+        private Integer heroFocusY;
         private Boolean free;
         private String officialUrl;
         private String etiquetteNote;

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="015-event-hero-focus" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="events" columnName="hero_focus_x"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="events">
+            <column name="hero_focus_x" type="INT" defaultValueNumeric="50"/>
+            <column name="hero_focus_y" type="INT" defaultValueNumeric="50"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

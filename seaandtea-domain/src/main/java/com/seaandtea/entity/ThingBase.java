@@ -1,6 +1,7 @@
 package com.seaandtea.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.Column;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -14,10 +15,13 @@ import jakarta.persistence.MappedSuperclass;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Transient;
+import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 @MappedSuperclass
 @Getter
@@ -44,9 +48,31 @@ public abstract class ThingBase {
     @Column(name = "hero_image_url", length = 1000)
     private String heroImageUrl;
 
+    @Getter(AccessLevel.NONE)
+    @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "destination_id")
     private Destination destination;
+
+    @JsonIgnore
+    public Destination getDestination() {
+        return destination;
+    }
+
+    /**
+     * Plain destination fields for admin JSON. The association itself is a Hibernate proxy,
+     * and returning that proxy makes Jackson fail before the editor can load.
+     */
+    @JsonProperty("destination")
+    public Map<String, String> getDestinationView() {
+        if (destination == null) {
+            return null;
+        }
+        Map<String, String> view = new LinkedHashMap<>();
+        view.put("slug", destination.getSlug());
+        view.put("name", destination.getName());
+        return view;
+    }
 
     private Double latitude;
 

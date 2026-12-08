@@ -112,6 +112,14 @@ public class Event extends ThingBase {
     @Column(name = "hero_image_credit", length = 300)
     private String heroImageCredit;
 
+    /** Horizontal crop anchor for the public cover, 0 (left) to 100 (right). */
+    @Column(name = "hero_focus_x")
+    private Integer heroFocusX = 50;
+
+    /** Vertical crop anchor for the public cover, 0 (top) to 100 (bottom). */
+    @Column(name = "hero_focus_y")
+    private Integer heroFocusY = 50;
+
     @ElementCollection
     @CollectionTable(name = "event_tags", joinColumns = @JoinColumn(name = "event_id"))
     @Column(name = "tag", nullable = false, length = 30)

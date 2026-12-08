@@ -210,6 +210,8 @@ public final class ThingDtos {
         private String venueName;
         private String heroImageUrl;
         private String heroImageAlt;
+        private Integer heroFocusX;
+        private Integer heroFocusY;
         private String summary;
         private RecurrenceType recurrenceType;
         private Integer typicalStartMonth;
@@ -243,6 +245,8 @@ public final class ThingDtos {
         private String heroImageUrl;
         private String heroImageAlt;
         private String heroImageCredit;
+        private Integer heroFocusX;
+        private Integer heroFocusY;
         private String summary;
         private RecurrenceType recurrenceType;
         private Integer typicalStartMonth;

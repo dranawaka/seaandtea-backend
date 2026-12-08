@@ -2,6 +2,7 @@ package com.seaandtea.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.util.stream.Collectors;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
@@ -70,12 +71,18 @@ public class Activity extends ThingBase {
     @Column(name = "tour_category", nullable = false, length = 40)
     private Set<Tour.TourCategory> tourCategories = new HashSet<>();
 
+    @JsonIgnore
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
             name = "activity_nearby_destinations",
             joinColumns = @JoinColumn(name = "activity_id"),
             inverseJoinColumns = @JoinColumn(name = "destination_id"))
     private Set<Destination> nearbyDestinations = new HashSet<>();
+
+    @JsonProperty("nearbyDestinationSlugs")
+    public List<String> getNearbyDestinationSlugs() {
+        return nearbyDestinations.stream().map(Destination::getSlug).sorted().collect(Collectors.toList());
+    }
 
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
