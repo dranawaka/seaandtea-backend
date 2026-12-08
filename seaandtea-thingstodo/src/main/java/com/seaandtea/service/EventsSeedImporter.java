@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seaandtea.entity.DateStatus;
 import com.seaandtea.entity.Destination;
+import com.seaandtea.entity.DestinationRegion;
 import com.seaandtea.entity.Event;
 import com.seaandtea.entity.EventOccurrence;
 import com.seaandtea.entity.EventSource;
@@ -128,9 +129,19 @@ public class EventsSeedImporter {
         if (!apply) {
             return;
         }
-        Destination destination = destinations.findBySlug(text(node, "destinationSlug")).orElse(null);
+        String destinationSlug = text(node, "destinationSlug");
+        Destination destination = destinations.findBySlug(destinationSlug).orElse(null);
+        if (destination == null && text(node, "destinationName") != null) {
+            destination = new Destination();
+            destination.setSlug(destinationSlug);
+            destination.setName(text(node, "destinationName"));
+            destination.setRegion(DestinationRegion.WEST_COAST);
+            destination.setActive(true);
+            destination = destinations.save(destination);
+            diff.add("create destination " + destinationSlug);
+        }
         if (destination == null) {
-            diff.add("skip " + slug + " (unknown destination " + text(node, "destinationSlug") + ")");
+            diff.add("skip " + slug + " (unknown destination " + destinationSlug + ")");
             return;
         }
         Event event = new Event();
