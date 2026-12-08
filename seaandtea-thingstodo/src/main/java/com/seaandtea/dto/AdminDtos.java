@@ -115,6 +115,7 @@ public final class AdminDtos {
         private List<String> tags = new ArrayList<>();
         private String heroImageAlt;
         private String heroImageCredit;
+        private List<ImageInput> images;
         private Integer heroFocusX;
         private Integer heroFocusY;
         private Boolean free;
@@ -130,6 +131,14 @@ public final class AdminDtos {
         private ThingStatus status;
         private List<SourceInput> sources = new ArrayList<>();
         private List<OccurrenceInput> occurrences = new ArrayList<>();
+    }
+
+    @Data
+    public static class ImageInput {
+        private String url;
+        private String altText;
+        private String credit;
+        private Integer displayWidth;
     }
 
     @Data

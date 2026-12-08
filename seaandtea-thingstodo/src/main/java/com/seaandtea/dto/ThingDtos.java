@@ -1,6 +1,7 @@
 package com.seaandtea.dto;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.seaandtea.entity.ActivityCategory;
 import com.seaandtea.entity.ActivityRegion;
@@ -76,6 +77,8 @@ public final class ThingDtos {
         private String licence;
         private String sourceUrl;
         private Integer sortOrder;
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        private Integer displayWidth;
     }
 
     @Data

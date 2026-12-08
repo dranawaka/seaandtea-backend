@@ -549,7 +549,9 @@ public class ThingsToDoQueryService {
     }
 
     private GalleryImage image(EventImage image) {
-        return image((ThingImageBase) image);
+        GalleryImage view = image((ThingImageBase) image);
+        view.setDisplayWidth(image.getDisplayWidth() == null ? 100 : image.getDisplayWidth());
+        return view;
     }
 
     private GalleryImage image(RestaurantImage image) {

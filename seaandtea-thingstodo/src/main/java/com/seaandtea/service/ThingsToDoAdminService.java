@@ -3,6 +3,7 @@ package com.seaandtea.service;
 import com.seaandtea.dto.AdminDtos.ActivityInput;
 import com.seaandtea.dto.AdminDtos.AdminRow;
 import com.seaandtea.dto.AdminDtos.EventInput;
+import com.seaandtea.dto.AdminDtos.ImageInput;
 import com.seaandtea.dto.AdminDtos.OccurrenceInput;
 import com.seaandtea.dto.AdminDtos.RestaurantInput;
 import com.seaandtea.dto.AdminDtos.SourceInput;
@@ -385,6 +386,7 @@ public class ThingsToDoAdminService {
         event.setHeroImageCredit(blankToNull(input.getHeroImageCredit()));
         event.setHeroFocusX(focus(input.getHeroFocusX(), "heroFocusX"));
         event.setHeroFocusY(focus(input.getHeroFocusY(), "heroFocusY"));
+        replaceEventImages(event, input.getImages());
         event.setLatitude(coordinate(input.getLatitude(), -90, 90, "latitude"));
         event.setLongitude(coordinate(input.getLongitude(), -180, 180, "longitude"));
         event.setSeoTitle(input.getSeoTitle());
@@ -501,6 +503,35 @@ public class ThingsToDoAdminService {
             row.setActivity(activity);
             copySource(row, source);
             activity.getSources().add(row);
+        }
+    }
+
+    private void replaceEventImages(Event event, List<ImageInput> images) {
+        if (images == null) {
+            return;
+        }
+        if (images.size() > 8) {
+            throw new IllegalArgumentException("An event can have at most 8 photos");
+        }
+        event.getImages().clear();
+        if (event.getId() != null) {
+            eventRepository.saveAndFlush(event);
+        }
+        int order = 0;
+        Set<String> seen = new HashSet<>();
+        for (ImageInput image : images) {
+            String url = imageUrl(image == null ? null : image.getUrl());
+            if (url == null || !seen.add(url)) {
+                continue;
+            }
+            EventImage row = new EventImage();
+            row.setEvent(event);
+            row.setUrl(url);
+            row.setAltText(limit(image.getAltText(), 300, "altText"));
+            row.setCredit(limit(image.getCredit(), 300, "credit"));
+            row.setDisplayWidth(displayWidth(image.getDisplayWidth()));
+            row.setSortOrder(order++);
+            event.getImages().add(row);
         }
     }
 
@@ -672,6 +703,31 @@ public class ThingsToDoAdminService {
             throw new IllegalArgumentException("summary must be 300 characters or fewer");
         }
         return summary;
+    }
+
+    private Integer displayWidth(Integer value) {
+        if (value == null) {
+            return 100;
+        }
+        if (value < 40 || value > 100) {
+            throw new IllegalArgumentException("displayWidth must be between 40 and 100");
+        }
+        return value;
+    }
+
+    private String imageUrl(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String url = value.trim();
+        boolean sitePath = url.startsWith("/") && !url.startsWith("//");
+        if (!url.startsWith("https://") && !sitePath) {
+            throw new IllegalArgumentException("image url must be an https URL or a site path");
+        }
+        if (url.length() > 1000) {
+            throw new IllegalArgumentException("image url must be 1000 characters or fewer");
+        }
+        return url;
     }
 
     private String httpsUrl(String value, String field) {
