@@ -77,6 +77,12 @@
       "existing": true
     },
     {
+      "slug": "wennappuwa",
+      "name": "Wennappuwa",
+      "region": "WEST_COAST",
+      "existing": false
+    },
+    {
       "slug": "arugam-bay",
       "name": "Arugam Bay",
       "region": "EAST_COAST",

@@ -17,6 +17,7 @@ import jakarta.persistence.UniqueConstraint;
 import lombok.Getter;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -50,6 +51,15 @@ public class EventOccurrence {
     @Column(name = "start_time")
     private LocalTime startTime;
 
+    @Column(name = "end_time")
+    private LocalTime endTime;
+
+    @Column(name = "time_note", length = 200)
+    private String timeNote;
+
+    @Column(name = "previous_start_date")
+    private LocalDate previousStartDate;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "date_status", nullable = false, length = 20)
     private DateStatus dateStatus;
@@ -62,6 +72,15 @@ public class EventOccurrence {
 
     @Column(name = "ticket_url", length = 1000)
     private String ticketUrl;
+
+    @Column(name = "ticket_note", length = 300)
+    private String ticketNote;
+
+    @Column(name = "price_from", precision = 12, scale = 2)
+    private BigDecimal priceFrom;
+
+    @Column(name = "price_currency", length = 3)
+    private String priceCurrency;
 
     @Column(columnDefinition = "TEXT")
     private String notes;

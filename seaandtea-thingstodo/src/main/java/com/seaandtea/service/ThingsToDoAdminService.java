@@ -42,7 +42,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Currency;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -341,15 +343,32 @@ public class ThingsToDoAdminService {
         event.setTypicalStartMonth(month(input.getTypicalStartMonth()));
         event.setTypicalEndMonth(month(input.getTypicalEndMonth()));
         event.setTypicalDurationDays(input.getTypicalDurationDays());
+        if (input.getDescription() != null && input.getDescription().length() > 8000) {
+            throw new IllegalArgumentException("description must be 8000 characters or fewer");
+        }
         event.setVenueName(input.getVenueName());
         event.setVenueAddress(input.getVenueAddress());
-        event.setFree(input.isFree());
-        event.setOfficialUrl(url(input.getOfficialUrl(), "officialUrl"));
+        event.setMapQuery(blankToNull(input.getMapQuery()));
+        event.setTimezone(input.getTimezone() == null || input.getTimezone().isBlank() ? "Asia/Colombo" : input.getTimezone().trim());
+        event.setIslandWide(input.getIslandWide());
+        event.setOrganizerName(blankToNull(input.getOrganizerName()));
+        event.setOrganizerUrl(httpsUrl(input.getOrganizerUrl(), "organizerUrl"));
+        event.setOrganizerType(input.getOrganizerType());
+        event.setOrganizerLogoUrl(httpsUrl(input.getOrganizerLogoUrl(), "organizerLogoUrl"));
+        event.setPriceNote(limit(input.getPriceNote(), 300, "priceNote"));
+        event.setPriceFrom(input.getPriceFrom());
+        event.setPriceCurrency(currency(input.getPriceCurrency()));
+        event.getTags().clear();
+        event.getTags().addAll(tags(input.getTags()));
+        event.setFree(input.getFree());
+        event.setOfficialUrl(httpsUrl(input.getOfficialUrl(), "officialUrl"));
         event.setEtiquetteNote(input.getEtiquetteNote());
         event.setCrowdNote(input.getCrowdNote());
         event.setHeroImageUrl(input.getHeroImageUrl());
-        event.setLatitude(input.getLatitude());
-        event.setLongitude(input.getLongitude());
+        event.setHeroImageAlt(blankToNull(input.getHeroImageAlt()));
+        event.setHeroImageCredit(blankToNull(input.getHeroImageCredit()));
+        event.setLatitude(coordinate(input.getLatitude(), -90, 90, "latitude"));
+        event.setLongitude(coordinate(input.getLongitude(), -180, 180, "longitude"));
         event.setSeoTitle(input.getSeoTitle());
         event.setSeoDescription(input.getSeoDescription());
         event.setNeedsVerification(input.getNeedsVerification());
@@ -372,8 +391,13 @@ public class ThingsToDoAdminService {
             }
         }
         ThingStatus status = input.getStatus() == null ? ThingStatus.DRAFT : input.getStatus();
-        if (status == ThingStatus.PUBLISHED && event.getSources().isEmpty()) {
-            throw new IllegalArgumentException("Add at least one source before publishing");
+        if (status == ThingStatus.PUBLISHED) {
+            if (event.getSources().isEmpty()) {
+                throw new IllegalArgumentException("Add at least one source before publishing");
+            }
+            if (event.getSummary() == null || event.getSummary().isBlank()) {
+                throw new IllegalArgumentException("summary is required before publishing");
+            }
         }
         event.setStatus(status);
     }
@@ -509,9 +533,15 @@ public class ThingsToDoAdminService {
         occurrence.setStartDate(input.getStartDate());
         occurrence.setEndDate(input.getEndDate());
         occurrence.setStartTime(input.getStartTime());
+        occurrence.setEndTime(input.getEndTime());
+        occurrence.setTimeNote(limit(input.getTimeNote(), 200, "timeNote"));
+        occurrence.setPreviousStartDate(input.getPreviousStartDate());
         occurrence.setDateStatus(input.getDateStatus());
-        occurrence.setStatusSourceUrl(url(input.getStatusSourceUrl(), "statusSourceUrl"));
-        occurrence.setTicketUrl(url(input.getTicketUrl(), "ticketUrl"));
+        occurrence.setStatusSourceUrl(httpsUrl(input.getStatusSourceUrl(), "statusSourceUrl"));
+        occurrence.setTicketUrl(httpsUrl(input.getTicketUrl(), "ticketUrl"));
+        occurrence.setTicketNote(limit(input.getTicketNote(), 300, "ticketNote"));
+        occurrence.setPriceFrom(input.getPriceFrom());
+        occurrence.setPriceCurrency(currency(input.getPriceCurrency()));
         occurrence.setNotes(input.getNotes());
         occurrence.setSourceCheckedAt(LocalDateTime.now());
     }
@@ -525,6 +555,14 @@ public class ThingsToDoAdminService {
         }
         if (input.getDateStatus() == com.seaandtea.entity.DateStatus.CONFIRMED && input.getStartDate() == null) {
             throw new IllegalArgumentException("A confirmed occurrence needs a start date");
+        }
+        if (input.getDateStatus() == com.seaandtea.entity.DateStatus.CONFIRMED
+                && (input.getStatusSourceUrl() == null || input.getStatusSourceUrl().isBlank())) {
+            throw new IllegalArgumentException("A confirmed occurrence needs a source URL");
+        }
+        boolean sameDay = input.getEndDate() == null || input.getEndDate().equals(input.getStartDate());
+        if (sameDay && input.getStartTime() != null && input.getEndTime() != null && !input.getEndTime().isAfter(input.getStartTime())) {
+            throw new IllegalArgumentException("endTime must be after startTime");
         }
         if (input.getStartDate() == null
                 && input.getDateStatus() != com.seaandtea.entity.DateStatus.EXPECTED
@@ -579,6 +617,68 @@ public class ThingsToDoAdminService {
         return summary;
     }
 
+    private String httpsUrl(String value, String field) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        if (!value.startsWith("https://")) {
+            throw new IllegalArgumentException(field + " must be an https URL");
+        }
+        return value;
+    }
+
+    private Double coordinate(Double value, double min, double max, String field) {
+        if (value == null) {
+            return null;
+        }
+        if (value < min || value > max) {
+            throw new IllegalArgumentException(field + " must be between " + (int) min + " and " + (int) max);
+        }
+        return value;
+    }
+
+    private String currency(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        try {
+            return Currency.getInstance(value.trim().toUpperCase(Locale.ROOT)).getCurrencyCode();
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("priceCurrency must be an ISO-4217 code");
+        }
+    }
+
+    private Set<String> tags(List<String> tags) {
+        if (tags == null || tags.isEmpty()) {
+            return Set.of();
+        }
+        if (tags.size() > 8) {
+            throw new IllegalArgumentException("An event can have at most 8 tags");
+        }
+        Set<String> clean = new LinkedHashSet<>();
+        for (String tag : tags) {
+            if (tag == null || !tag.matches("[a-z0-9-]{1,30}")) {
+                throw new IllegalArgumentException("Tags must be lowercase slugs of at most 30 characters");
+            }
+            clean.add(tag);
+        }
+        return clean;
+    }
+
+    private String limit(String value, int max, String field) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        if (value.length() > max) {
+            throw new IllegalArgumentException(field + " must be " + max + " characters or fewer");
+        }
+        return value.trim();
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
     private String url(String value, String field) {
         if (value == null || value.isBlank()) {
             return null;
@@ -613,7 +713,11 @@ public class ThingsToDoAdminService {
     }
 
     private AdminRow row(Event event) {
-        return row(ThingType.EVENT, event, event.getName(), event.getDestination());
+        AdminRow row = row(ThingType.EVENT, event, event.getName(), event.getDestination());
+        boolean missingCoords = event.getLatitude() == null || event.getLongitude() == null;
+        row.setNeedsCoordinates(Boolean.TRUE.equals(event.getIslandWide()) ? Boolean.FALSE : missingCoords);
+        row.setMissingCover(event.getHeroImageUrl() == null || event.getHeroImageUrl().isBlank());
+        return row;
     }
 
     private AdminRow row(Restaurant restaurant) {

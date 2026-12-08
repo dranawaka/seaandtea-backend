@@ -184,6 +184,9 @@ public class Booking {
     @Column(name = "thread_id")
     private Long threadId;
 
+    @Column(name = "event_occurrence_id")
+    private Long eventOccurrenceId;
+
     @Column(name = "agreed_total", precision = 12, scale = 2)
     private BigDecimal agreedTotal;
 

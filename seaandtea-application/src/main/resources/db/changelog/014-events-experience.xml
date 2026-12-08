@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="014-event-experience-columns" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="events" columnName="map_query"/></not>
+        </preConditions>
+        <addColumn tableName="events">
+            <column name="map_query" type="VARCHAR(500)"/>
+            <column name="timezone" type="VARCHAR(40)" defaultValue="Asia/Colombo"/>
+            <column name="island_wide" type="BOOLEAN"/>
+            <column name="organizer_name" type="VARCHAR(160)"/>
+            <column name="organizer_url" type="VARCHAR(1000)"/>
+            <column name="organizer_type" type="VARCHAR(40)"/>
+            <column name="organizer_logo_url" type="VARCHAR(1000)"/>
+            <column name="price_note" type="VARCHAR(300)"/>
+            <column name="price_from" type="NUMERIC(12,2)"/>
+            <column name="price_currency" type="CHAR(3)"/>
+            <column name="hero_image_alt" type="VARCHAR(300)"/>
+            <column name="hero_image_credit" type="VARCHAR(300)"/>
+        </addColumn>
+        <dropNotNullConstraint tableName="events" columnName="is_free" columnDataType="BOOLEAN"/>
+    </changeSet>
+
+    <changeSet id="014-event-occurrence-columns" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <not><columnExists tableName="event_occurrences" columnName="end_time"/></not>
+        </preConditions>
+        <addColumn tableName="event_occurrences">
+            <column name="end_time" type="TIME"/>
+            <column name="time_note" type="VARCHAR(200)"/>
+            <column name="previous_start_date" type="DATE"/>
+            <column name="ticket_note" type="VARCHAR(300)"/>
+            <column name="price_from" type="NUMERIC(12,2)"/>
+            <column name="price_currency" type="CHAR(3)"/>
+        </addColumn>
+    </changeSet>
+
+    <changeSet id="014-event-tags" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="event_tags"/></not></preConditions>
+        <createTable tableName="event_tags">
+            <column name="event_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="tag" type="VARCHAR(30)"><constraints nullable="false"/></column>
+        </createTable>
+        <addPrimaryKey tableName="event_tags" columnNames="event_id, tag" constraintName="pk_event_tags"/>
+        <addForeignKeyConstraint baseTableName="event_tags" baseColumnNames="event_id" constraintName="fk_event_tags_event" referencedTableName="events" referencedColumnNames="id"/>
+    </changeSet>
+
+    <changeSet id="014-event-interest" author="seaandtea">
+        <preConditions onFail="MARK_RAN"><not><tableExists tableName="event_interest"/></not></preConditions>
+        <createTable tableName="event_interest">
+            <column name="id" type="BIGINT" autoIncrement="true"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="event_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="occurrence_id" type="BIGINT"/>
+            <column name="user_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="created_at" type="TIMESTAMP"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="event_interest" columnNames="event_id, user_id" constraintName="uk_event_interest_user"/>
+        <addForeignKeyConstraint baseTableName="event_interest" baseColumnNames="event_id" constraintName="fk_event_interest_event" referencedTableName="events" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="event_interest" baseColumnNames="occurrence_id" constraintName="fk_event_interest_occurrence" referencedTableName="event_occurrences" referencedColumnNames="id"/>
+        <addForeignKeyConstraint baseTableName="event_interest" baseColumnNames="user_id" constraintName="fk_event_interest_user" referencedTableName="users" referencedColumnNames="id"/>
+        <createIndex tableName="event_interest" indexName="idx_event_interest_user_created">
+            <column name="user_id"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="014-booking-event-occurrence" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="bookings"/>
+                <not><columnExists tableName="bookings" columnName="event_occurrence_id"/></not>
+            </and>
+        </preConditions>
+        <addColumn tableName="bookings">
+            <column name="event_occurrence_id" type="BIGINT"/>
+        </addColumn>
+        <addForeignKeyConstraint baseTableName="bookings" baseColumnNames="event_occurrence_id" constraintName="fk_bookings_event_occurrence" referencedTableName="event_occurrences" referencedColumnNames="id"/>
+        <createIndex tableName="bookings" indexName="idx_bookings_event_occurrence">
+            <column name="event_occurrence_id"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

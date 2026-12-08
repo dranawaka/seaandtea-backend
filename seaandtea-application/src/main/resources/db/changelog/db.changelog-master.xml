@@ -19,4 +19,5 @@
     <include file="011-commission-ledger.xml" relativeToChangelogFile="true"/>
     <include file="012-traffic.xml" relativeToChangelogFile="true"/>
     <include file="013-enquiries.xml" relativeToChangelogFile="true"/>
+    <include file="014-events-experience.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

@@ -162,6 +162,7 @@ public class EnquiryPlatform implements EnquiryBridge {
                 .arrangedState(ArrangedState.NONE)
                 .paymentArrangement(PaymentArrangement.DIRECT)
                 .specialRequests(trimToNull(request.getMessage()))
+                .eventOccurrenceId(request.getEventOccurrenceId())
                 .build();
         booking.setReference(uniqueReference());
         booking = bookings.save(booking);
@@ -182,7 +183,7 @@ public class EnquiryPlatform implements EnquiryBridge {
         booking.setThreadId(thread.getId());
         bookings.save(booking);
         ensureParticipant(thread.getId(), traveller.getId(), ParticipantRole.TRAVELLER);
-        String card = cardJson(booking, tour);
+        String card = cardJson(booking, tour, request);
         storeSystem(thread, traveller, providerUser(thread), "ENQUIRY_CARD", card, MessageKind.ENQUIRY_CARD);
         if (request.getMessage() != null && !request.getMessage().isBlank()) {
             storeUserMessage(thread, traveller, providerUser(thread), request.getMessage().trim(), null, true, booking);
@@ -303,6 +304,12 @@ public class EnquiryPlatform implements EnquiryBridge {
 
     @Transactional
     public Map<String, Object> send(User user, Long threadId, String body, String clientMessageId, boolean confirmSend) {
+        return send(user, threadId, body, clientMessageId, confirmSend, null);
+    }
+
+    @Transactional
+    public Map<String, Object> send(User user, Long threadId, String body, String clientMessageId, boolean confirmSend,
+                                    Map<String, Object> eventContext) {
         Conversation thread = requireVisible(user, threadId);
         if (thread.getStatus() == ConversationStatus.CLOSED) {
             throw new CodedException(409, "THREAD_CLOSED", "This conversation is closed.");
@@ -337,6 +344,14 @@ public class EnquiryPlatform implements EnquiryBridge {
         }
         User receiver = receiverFor(thread, user);
         Message saved = storeUserMessage(thread, user, receiver, text, clientMessageId, false, booking);
+        if (eventContext != null && !eventContext.isEmpty()) {
+            try {
+                saved.setPayloadJson(json.writeValueAsString(eventContext));
+                messages.save(saved);
+            } catch (Exception ignored) {
+                saved.setPayloadJson(null);
+            }
+        }
         if (!flags.isEmpty()) {
             saved.setFlags(String.join(",", flags));
             messages.save(saved);
@@ -925,7 +940,7 @@ public class EnquiryPlatform implements EnquiryBridge {
         throw new DataIntegrityViolationException("reference");
     }
 
-    private String cardJson(Booking booking, Tour tour) {
+    private String cardJson(Booking booking, Tour tour, BookingCreateRequest request) {
         try {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("reference", booking.getReference());
@@ -937,6 +952,9 @@ public class EnquiryPlatform implements EnquiryBridge {
             payload.put("pickupLocation", booking.getPickupLocation());
             payload.put("languagePref", booking.getLanguagePref());
             payload.put("disclaimerVersion", 1);
+            if (request != null && request.getEventSlug() != null) payload.put("eventSlug", request.getEventSlug());
+            if (request != null && request.getEventName() != null) payload.put("eventName", request.getEventName());
+            if (request != null && request.getEventDates() != null) payload.put("eventDates", request.getEventDates());
             return json.writeValueAsString(payload);
         } catch (Exception ex) {
             return "{}";

@@ -113,6 +113,11 @@ class ThingsToDoAdminApiTest {
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"year\":2030,\"dateStatus\":\"CONFIRMED\",\"startDate\":\"2030-08-01\"}"))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/admin/events/" + event.getId() + "/occurrences")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"year\":2030,\"dateStatus\":\"CONFIRMED\",\"startDate\":\"2030-08-01\",\"statusSourceUrl\":\"https://example.com/source\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.year").value(2030));
     }

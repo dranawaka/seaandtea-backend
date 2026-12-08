@@ -119,25 +119,28 @@ public class ThingTourLinkService {
                 .orElse(null);
     }
 
+    @Transactional(readOnly = true)
+    public List<TourLinkRequest> listLinks(Long tourId, Authentication authentication) {
+        requireEditor(tourId, authentication);
+        List<TourLinkRequest> rows = new ArrayList<>();
+        for (TourThingLink link : linkRepository.findByIdTourId(tourId)) {
+            TourLinkRequest row = new TourLinkRequest();
+            row.setType(link.getId().getThingType());
+            row.setId(link.getId().getThingId());
+            if (row.getType() == ThingType.EVENT) {
+                eventRepository.findById(row.getId()).ifPresent(event -> row.setSlug(event.getSlug()));
+            }
+            rows.add(row);
+        }
+        return rows;
+    }
+
     @Transactional
     public void replaceTourLinks(Long tourId, List<TourLinkRequest> links, Authentication authentication) {
-        if (authentication == null || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken) {
-            throw new UnauthorizedException("Authentication required");
-        }
-        Tour tour = tourRepository.findById(tourId)
-                .orElseThrow(() -> new ResourceNotFoundException("Tour", tourId));
-        User user = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new UnauthorizedException("Authentication required"));
-        boolean admin = user.getRole() == User.UserRole.ADMIN;
-        boolean owner = tour.getGuide() != null
-                && tour.getGuide().getUser() != null
-                && user.getId().equals(tour.getGuide().getUser().getId());
-        if (!admin && !owner) {
-            throw new AccessDeniedException("You cannot edit links for this tour");
-        }
+        requireEditor(tourId, authentication);
         List<TourLinkRequest> body = links == null ? List.of() : links;
         for (TourLinkRequest link : body) {
+            resolveLinkId(link);
             if (link.getType() == null || link.getId() == null) {
                 throw new IllegalArgumentException("Each link needs a type and an id");
             }
@@ -154,6 +157,35 @@ public class ThingTourLinkService {
         linkRepository.flush();
         for (TourLinkRequest link : body) {
             linkRepository.save(new TourThingLink(tourId, link.getType(), link.getId()));
+        }
+    }
+
+    private void requireEditor(Long tourId, Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new UnauthorizedException("Authentication required");
+        }
+        Tour tour = tourRepository.findById(tourId)
+                .orElseThrow(() -> new ResourceNotFoundException("Tour", tourId));
+        User user = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new UnauthorizedException("Authentication required"));
+        boolean admin = user.getRole() == User.UserRole.ADMIN;
+        boolean owner = tour.getGuide() != null
+                && tour.getGuide().getUser() != null
+                && user.getId().equals(tour.getGuide().getUser().getId());
+        if (!admin && !owner) {
+            throw new AccessDeniedException("You cannot edit links for this tour");
+        }
+    }
+
+    private void resolveLinkId(TourLinkRequest link) {
+        if (link == null || link.getId() != null || link.getSlug() == null || link.getSlug().isBlank()) {
+            return;
+        }
+        if (link.getType() == ThingType.EVENT) {
+            link.setId(eventRepository.findBySlug(link.getSlug())
+                    .map(Event::getId)
+                    .orElseThrow(() -> new IllegalArgumentException("Unknown event: " + link.getSlug())));
         }
     }
 

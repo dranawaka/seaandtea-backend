@@ -4,8 +4,10 @@ import com.seaandtea.dto.ThingDtos.ActivityCard;
 import com.seaandtea.dto.ThingDtos.ActivityDetail;
 import com.seaandtea.dto.ThingDtos.DestinationBundle;
 import com.seaandtea.dto.ThingDtos.DestinationCard;
+import com.seaandtea.dto.ThingDtos.CalendarEntry;
 import com.seaandtea.dto.ThingDtos.EventCard;
 import com.seaandtea.dto.ThingDtos.EventDetail;
+import com.seaandtea.dto.ThingDtos.EventSitemapEntry;
 import com.seaandtea.dto.ThingDtos.GalleryImage;
 import com.seaandtea.dto.ThingDtos.OccurrenceCard;
 import com.seaandtea.dto.ThingDtos.OccurrenceDetail;
@@ -28,6 +30,7 @@ import com.seaandtea.entity.Event;
 import com.seaandtea.entity.EventImage;
 import com.seaandtea.entity.EventOccurrence;
 import com.seaandtea.entity.EventType;
+import com.seaandtea.entity.Tradition;
 import com.seaandtea.entity.PriceTier;
 import com.seaandtea.entity.Restaurant;
 import com.seaandtea.entity.RestaurantImage;
@@ -39,6 +42,7 @@ import com.seaandtea.entity.Tour;
 import com.seaandtea.exception.ResourceNotFoundException;
 import com.seaandtea.repository.ActivityRepository;
 import com.seaandtea.repository.DestinationRepository;
+import com.seaandtea.repository.EventInterestRepository;
 import com.seaandtea.repository.EventRepository;
 import com.seaandtea.repository.RestaurantRepository;
 import lombok.RequiredArgsConstructor;
@@ -49,6 +53,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -66,6 +71,7 @@ public class ThingsToDoQueryService {
 
     private final ActivityRepository activityRepository;
     private final EventRepository eventRepository;
+    private final EventInterestRepository eventInterestRepository;
     private final RestaurantRepository restaurantRepository;
     private final DestinationRepository destinationRepository;
     private final ThingTourLinkService linkService;
@@ -186,18 +192,30 @@ public class ThingsToDoQueryService {
         return linkService.toResponse(linkService.matchActivity(activity, linkService.activeTours()), size);
     }
 
-    public Page<EventCard> events(String q, String destination, EventType type, Integer month,
-                                   LocalDate from, LocalDate to, Boolean confirmedOnly, int page, int size) {
+    public Page<EventCard> events(String q, String destination, EventType type, Tradition tradition, Integer month,
+                                   LocalDate from, LocalDate to, Boolean free, String tag, Boolean confirmedOnly,
+                                   String sort, int page, int size) {
+        if (sort != null && !sort.isBlank() && !sort.equals("soonest") && !sort.equals("name")) {
+            throw new IllegalArgumentException("sort must be soonest or name");
+        }
         Integer resolvedMonth = month == null ? null : month(month);
+        String wantedTag = tag == null ? null : tag.trim().toLowerCase(Locale.ROOT);
+        Comparator<Event> order = "name".equals(sort)
+                ? Comparator.comparing(Event::getName, String.CASE_INSENSITIVE_ORDER)
+                : eventOrder();
         List<EventCard> filtered = publishedEvents().stream()
-                .filter(event -> contains(q, event.getName(), event.getSummary()))
+                .filter(event -> contains(q, event.getName(), event.getSummary(), event.getVenueName()))
                 .filter(event -> destination == null || destination.isBlank()
                         || (event.getDestination() != null && destination.equalsIgnoreCase(event.getDestination().getSlug())))
                 .filter(event -> type == null || event.getType() == type)
+                .filter(event -> tradition == null || event.getTradition() == tradition)
+                .filter(event -> free == null || free.equals(event.getFree()))
+                .filter(event -> wantedTag == null || wantedTag.isBlank() || event.getTags().stream()
+                        .anyMatch(item -> item.equalsIgnoreCase(wantedTag)))
                 .filter(event -> resolvedMonth == null || eventInMonth(event, resolvedMonth))
                 .filter(event -> overlaps(event, from, to))
                 .filter(event -> !Boolean.TRUE.equals(confirmedOnly) || hasConfirmed(event))
-                .sorted(eventOrder())
+                .sorted(order)
                 .map(this::eventCard)
                 .toList();
         return page(filtered, page, size);
@@ -212,7 +230,15 @@ public class ThingsToDoQueryService {
                 .tradition(event.getTradition())
                 .destination(ref(event.getDestination()))
                 .venueName(event.getVenueName())
+                .venueAddress(event.getVenueAddress())
+                .mapQuery(event.getMapQuery())
+                .latitude(event.getLatitude())
+                .longitude(event.getLongitude())
+                .timezone(event.getTimezone() == null ? "Asia/Colombo" : event.getTimezone())
+                .islandWide(event.getIslandWide())
                 .heroImageUrl(event.getHeroImageUrl())
+                .heroImageAlt(event.getHeroImageAlt())
+                .heroImageCredit(event.getHeroImageCredit())
                 .summary(event.getSummary())
                 .recurrenceType(event.getRecurrenceType())
                 .typicalStartMonth(event.getTypicalStartMonth())
@@ -222,7 +248,16 @@ public class ThingsToDoQueryService {
                 .etiquetteNote(event.getEtiquetteNote())
                 .crowdNote(event.getCrowdNote())
                 .officialUrl(event.getOfficialUrl())
-                .free(event.isFree())
+                .free(event.getFree())
+                .organizerName(event.getOrganizerName())
+                .organizerUrl(event.getOrganizerUrl())
+                .organizerType(event.getOrganizerType())
+                .organizerLogoUrl(event.getOrganizerLogoUrl())
+                .priceNote(event.getPriceNote())
+                .priceFrom(event.getPriceFrom())
+                .priceCurrency(event.getPriceCurrency())
+                .tags(event.getTags())
+                .interestCount(interestCount(event))
                 .occurrences(event.getOccurrences().stream().map(this::occurrenceDetail).toList())
                 .gallery(event.getImages().stream().map(this::image).toList())
                 .sources(event.getSources().stream().map(this::source).toList())
@@ -235,6 +270,61 @@ public class ThingsToDoQueryService {
     public ThingTours eventTours(String slug, int size) {
         Event event = publishedEvent(slug);
         return linkService.toResponse(linkService.matchEvent(event, linkService.activeTours()), size);
+    }
+
+    public List<EventCard> related(String slug, int size) {
+        Event event = publishedEvent(slug);
+        int limit = size <= 0 ? 3 : Math.min(size, 12);
+        return publishedEvents().stream()
+                .filter(other -> !other.getId().equals(event.getId()))
+                .map(other -> new Scored(other, relatedScore(event, other)))
+                .filter(scored -> scored.score > 0)
+                .sorted(Comparator.comparingInt((Scored scored) -> scored.score).reversed()
+                        .thenComparing(scored -> scored.event.getName(), String.CASE_INSENSITIVE_ORDER))
+                .limit(limit)
+                .map(scored -> eventCard(scored.event))
+                .toList();
+    }
+
+    public List<CalendarEntry> calendar(String month, EventType type) {
+        if (month == null || !month.matches("\\d{4}-\\d{2}")) {
+            throw new IllegalArgumentException("month must be YYYY-MM");
+        }
+        YearMonth yearMonth = YearMonth.parse(month);
+        LocalDate windowStart = yearMonth.atDay(1);
+        LocalDate windowEnd = yearMonth.atEndOfMonth();
+        List<CalendarEntry> items = new ArrayList<>();
+        for (Event event : publishedEvents()) {
+            if (type != null && event.getType() != type) {
+                continue;
+            }
+            for (EventOccurrence occurrence : event.getOccurrences()) {
+                if (occurrence.getStartDate() == null) {
+                    continue;
+                }
+                LocalDate end = occurrence.getEndDate() == null ? occurrence.getStartDate() : occurrence.getEndDate();
+                if (end.isBefore(windowStart) || occurrence.getStartDate().isAfter(windowEnd)) {
+                    continue;
+                }
+                items.add(CalendarEntry.builder()
+                        .slug(event.getSlug())
+                        .name(event.getName())
+                        .type(event.getType())
+                        .startDate(occurrence.getStartDate())
+                        .endDate(occurrence.getEndDate())
+                        .dateStatus(occurrence.getDateStatus())
+                        .destination(ref(event.getDestination()))
+                        .build());
+            }
+        }
+        items.sort(Comparator.comparing(CalendarEntry::getStartDate).thenComparing(CalendarEntry::getName, String.CASE_INSENSITIVE_ORDER));
+        return items;
+    }
+
+    public List<EventSitemapEntry> eventSitemap() {
+        return publishedEvents().stream()
+                .map(event -> EventSitemapEntry.builder().slug(event.getSlug()).updatedAt(event.getUpdatedAt()).build())
+                .toList();
     }
 
     public Page<RestaurantCard> restaurants(String q, String destination, Cuisine cuisine, PriceTier priceTier,
@@ -379,11 +469,18 @@ public class ThingsToDoQueryService {
                 .destination(ref(event.getDestination()))
                 .venueName(event.getVenueName())
                 .heroImageUrl(event.getHeroImageUrl())
+                .heroImageAlt(event.getHeroImageAlt())
                 .summary(event.getSummary())
                 .recurrenceType(event.getRecurrenceType())
                 .typicalStartMonth(event.getTypicalStartMonth())
                 .typicalEndMonth(event.getTypicalEndMonth())
                 .nextOccurrence(occurrenceCard(nextOccurrence(event)))
+                .organizerName(event.getOrganizerName())
+                .free(event.getFree())
+                .priceFrom(event.getPriceFrom())
+                .priceCurrency(event.getPriceCurrency())
+                .tags(event.getTags())
+                .islandWide(event.getIslandWide())
                 .build();
     }
 
@@ -463,6 +560,8 @@ public class ThingsToDoQueryService {
                 .year(occurrence.getYear())
                 .startDate(occurrence.getStartDate())
                 .endDate(occurrence.getEndDate())
+                .startTime(occurrence.getStartTime())
+                .endTime(occurrence.getEndTime())
                 .dateStatus(occurrence.getDateStatus())
                 .build();
     }
@@ -474,10 +573,16 @@ public class ThingsToDoQueryService {
                 .startDate(occurrence.getStartDate())
                 .endDate(occurrence.getEndDate())
                 .startTime(occurrence.getStartTime())
+                .endTime(occurrence.getEndTime())
+                .timeNote(occurrence.getTimeNote())
+                .previousStartDate(occurrence.getPreviousStartDate())
                 .dateStatus(occurrence.getDateStatus())
                 .statusSourceUrl(occurrence.getStatusSourceUrl())
                 .sourceCheckedAt(occurrence.getSourceCheckedAt())
                 .ticketUrl(occurrence.getTicketUrl())
+                .ticketNote(occurrence.getTicketNote())
+                .priceFrom(occurrence.getPriceFrom())
+                .priceCurrency(occurrence.getPriceCurrency())
                 .notes(occurrence.getNotes())
                 .build();
     }
@@ -527,6 +632,39 @@ public class ThingsToDoQueryService {
             boolean beforeTo = to == null || !start.isAfter(to);
             return afterFrom && beforeTo;
         });
+    }
+
+    private Integer interestCount(Event event) {
+        long count = eventInterestRepository.countByEventId(event.getId());
+        return count >= 5 ? (int) count : null;
+    }
+
+    private int relatedScore(Event event, Event other) {
+        int score = 0;
+        if (event.getDestination() != null && other.getDestination() != null
+                && event.getDestination().getId().equals(other.getDestination().getId())) {
+            score += 4;
+        }
+        if (event.getType() == other.getType()) {
+            score += 2;
+        }
+        if (monthsOverlap(event.getTypicalStartMonth(), event.getTypicalEndMonth(),
+                other.getTypicalStartMonth(), other.getTypicalEndMonth())) {
+            score += 1;
+        }
+        return score;
+    }
+
+    private boolean monthsOverlap(Integer start, Integer end, Integer otherStart, Integer otherEnd) {
+        if (start == null || end == null || otherStart == null || otherEnd == null) {
+            return false;
+        }
+        for (int month = 1; month <= 12; month++) {
+            if (spans(start, end, month) && spans(otherStart, otherEnd, month)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean hasConfirmed(Event event) {
@@ -619,5 +757,8 @@ public class ThingsToDoQueryService {
         int from = Math.min(safePage * safeSize, items.size());
         int to = Math.min(from + safeSize, items.size());
         return new PageImpl<>(items.subList(from, to), PageRequest.of(safePage, safeSize), items.size());
+    }
+
+    private record Scored(Event event, int score) {
     }
 }

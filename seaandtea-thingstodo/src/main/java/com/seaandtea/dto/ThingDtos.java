@@ -10,6 +10,7 @@ import com.seaandtea.entity.DestinationRegion;
 import com.seaandtea.entity.Dietary;
 import com.seaandtea.entity.Difficulty;
 import com.seaandtea.entity.EventType;
+import com.seaandtea.entity.OrganizerType;
 import com.seaandtea.entity.PriceTier;
 import com.seaandtea.entity.RecurrenceType;
 import com.seaandtea.entity.SourceKind;
@@ -25,6 +26,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 
 public final class ThingDtos {
@@ -167,6 +169,8 @@ public final class ThingDtos {
         private Integer year;
         private LocalDate startDate;
         private LocalDate endDate;
+        private LocalTime startTime;
+        private LocalTime endTime;
         private DateStatus dateStatus;
     }
 
@@ -180,10 +184,16 @@ public final class ThingDtos {
         private LocalDate startDate;
         private LocalDate endDate;
         private LocalTime startTime;
+        private LocalTime endTime;
+        private String timeNote;
+        private LocalDate previousStartDate;
         private DateStatus dateStatus;
         private String statusSourceUrl;
         private LocalDateTime sourceCheckedAt;
         private String ticketUrl;
+        private String ticketNote;
+        private BigDecimal priceFrom;
+        private String priceCurrency;
         private String notes;
     }
 
@@ -199,11 +209,18 @@ public final class ThingDtos {
         private Ref destination;
         private String venueName;
         private String heroImageUrl;
+        private String heroImageAlt;
         private String summary;
         private RecurrenceType recurrenceType;
         private Integer typicalStartMonth;
         private Integer typicalEndMonth;
         private OccurrenceCard nextOccurrence;
+        private String organizerName;
+        private Boolean free;
+        private BigDecimal priceFrom;
+        private String priceCurrency;
+        private Set<String> tags;
+        private Boolean islandWide;
     }
 
     @Data
@@ -217,7 +234,15 @@ public final class ThingDtos {
         private Tradition tradition;
         private Ref destination;
         private String venueName;
+        private String venueAddress;
+        private String mapQuery;
+        private Double latitude;
+        private Double longitude;
+        private String timezone;
+        private Boolean islandWide;
         private String heroImageUrl;
+        private String heroImageAlt;
+        private String heroImageCredit;
         private String summary;
         private RecurrenceType recurrenceType;
         private Integer typicalStartMonth;
@@ -227,7 +252,16 @@ public final class ThingDtos {
         private String etiquetteNote;
         private String crowdNote;
         private String officialUrl;
-        private boolean free;
+        private Boolean free;
+        private String organizerName;
+        private String organizerUrl;
+        private OrganizerType organizerType;
+        private String organizerLogoUrl;
+        private String priceNote;
+        private BigDecimal priceFrom;
+        private String priceCurrency;
+        private Set<String> tags;
+        private Integer interestCount;
         private List<OccurrenceDetail> occurrences;
         private List<GalleryImage> gallery;
         private List<SourceView> sources;
@@ -358,5 +392,38 @@ public final class ThingDtos {
     public static class TourLinkRequest {
         private ThingType type;
         private Long id;
+        private String slug;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class CalendarEntry {
+        private String slug;
+        private String name;
+        private EventType type;
+        private LocalDate startDate;
+        private LocalDate endDate;
+        private DateStatus dateStatus;
+        private Ref destination;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class EventSitemapEntry {
+        private String slug;
+        private LocalDateTime updatedAt;
+    }
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class InterestResult {
+        private boolean saved;
+        private Integer count;
     }
 }

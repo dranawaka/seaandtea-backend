@@ -75,7 +75,7 @@ public class ThreadController {
         String text = body.get("body") == null ? "" : body.get("body").toString();
         String clientId = body.get("clientMessageId") == null ? null : body.get("clientMessageId").toString();
         boolean confirm = Boolean.TRUE.equals(body.get("confirmSend"));
-        return enquiries.send(me(authentication), id, text, clientId, confirm);
+        return enquiries.send(me(authentication), id, text, clientId, confirm, eventContext(body.get("payload")));
     }
 
     @PostMapping("/api/v1/threads/{id}/read")
@@ -107,6 +107,23 @@ public class ThreadController {
     public Map<String, Object> assign(@PathVariable Long id, @RequestBody Map<String, Object> body, Authentication authentication) {
         Long assignee = body.get("assigneeId") == null ? null : Long.valueOf(body.get("assigneeId").toString());
         return enquiries.assign(me(authentication), id, assignee);
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> eventContext(Object payload) {
+        if (!(payload instanceof Map<?, ?> map) || !(map.get("context") instanceof Map<?, ?> context)) {
+            return null;
+        }
+        if (!"EVENT".equals(String.valueOf(context.get("type")))) {
+            return null;
+        }
+        Map<String, Object> safe = new java.util.LinkedHashMap<>();
+        Map<String, Object> stored = new java.util.LinkedHashMap<>();
+        stored.put("type", "EVENT");
+        if (context.get("slug") != null) stored.put("slug", context.get("slug").toString());
+        if (context.get("occurrenceId") != null) stored.put("occurrenceId", context.get("occurrenceId"));
+        safe.put("context", stored);
+        return safe;
     }
 
     private User me(Authentication authentication) {

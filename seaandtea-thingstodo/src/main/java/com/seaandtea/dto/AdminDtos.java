@@ -7,6 +7,7 @@ import com.seaandtea.entity.DateStatus;
 import com.seaandtea.entity.Dietary;
 import com.seaandtea.entity.Difficulty;
 import com.seaandtea.entity.EventType;
+import com.seaandtea.entity.OrganizerType;
 import com.seaandtea.entity.PriceTier;
 import com.seaandtea.entity.RecurrenceType;
 import com.seaandtea.entity.SourceKind;
@@ -16,6 +17,7 @@ import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.Tradition;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -40,9 +42,15 @@ public final class AdminDtos {
         private LocalDate startDate;
         private LocalDate endDate;
         private LocalTime startTime;
+        private LocalTime endTime;
+        private String timeNote;
+        private LocalDate previousStartDate;
         private DateStatus dateStatus;
         private String statusSourceUrl;
         private String ticketUrl;
+        private String ticketNote;
+        private BigDecimal priceFrom;
+        private String priceCurrency;
         private String notes;
     }
 
@@ -94,7 +102,20 @@ public final class AdminDtos {
         private Integer typicalDurationDays;
         private String venueName;
         private String venueAddress;
-        private boolean free;
+        private String mapQuery;
+        private String timezone;
+        private Boolean islandWide;
+        private String organizerName;
+        private String organizerUrl;
+        private OrganizerType organizerType;
+        private String organizerLogoUrl;
+        private String priceNote;
+        private BigDecimal priceFrom;
+        private String priceCurrency;
+        private List<String> tags = new ArrayList<>();
+        private String heroImageAlt;
+        private String heroImageCredit;
+        private Boolean free;
         private String officialUrl;
         private String etiquetteNote;
         private String crowdNote;
@@ -162,5 +183,7 @@ public final class AdminDtos {
         private ThingStatus status;
         private String needsVerification;
         private LocalDateTime lastVerifiedAt;
+        private Boolean needsCoordinates;
+        private Boolean missingCover;
     }
 }

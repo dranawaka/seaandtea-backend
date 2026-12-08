@@ -37,4 +37,8 @@ public class BookingCreateRequest {
     private String source;
     private Boolean ack;
     private String website;
+    private Long eventOccurrenceId;
+    private String eventSlug;
+    private String eventName;
+    private String eventDates;
 }
