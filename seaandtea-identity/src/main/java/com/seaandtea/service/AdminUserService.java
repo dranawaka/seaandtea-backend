@@ -3,16 +3,22 @@ package com.seaandtea.service;
 import com.seaandtea.dto.AdminUserResponse;
 import com.seaandtea.entity.Guide;
 import com.seaandtea.entity.User;
+import com.seaandtea.exception.ResourceNotFoundException;
 import com.seaandtea.repository.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -32,8 +38,24 @@ public class AdminUserService {
     private final GuideSpecialtyRepository guideSpecialtyRepository;
     private final GuideLanguageRepository guideLanguageRepository;
 
-    public Page<AdminUserResponse> listUsers(User.UserRole roleFilter, Boolean isActiveFilter, Pageable pageable) {
-        Page<User> users = userRepository.findAllForAdmin(roleFilter, isActiveFilter, pageable);
+    public Page<AdminUserResponse> listUsers(User.UserRole roleFilter, Boolean isActiveFilter, String rawQuery, Pageable pageable) {
+        String trimmed = rawQuery == null ? "" : rawQuery.trim();
+        boolean applySearch = !trimmed.isEmpty();
+        long idExact = -1L;
+        if (applySearch) {
+            try {
+                idExact = Long.parseLong(trimmed);
+            } catch (NumberFormatException ignored) {
+                idExact = -1L;
+            }
+        }
+        Page<User> users = userRepository.findAllForAdmin(
+                roleFilter,
+                isActiveFilter,
+                applySearch,
+                applySearch ? toLikePattern(trimmed) : "%",
+                idExact,
+                pageable);
         List<Long> ids = users.getContent().stream().map(User::getId).toList();
         Map<Long, Guide> guidesByUserId = ids.isEmpty()
                 ? Map.of()
@@ -44,24 +66,35 @@ public class AdminUserService {
 
     public AdminUserResponse getUser(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
         return mapToAdminResponse(user);
     }
 
-    public AdminUserResponse banUser(Long id) {
+    @Transactional
+    public AdminUserResponse resetGuideVerification(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
-        if (User.UserRole.ADMIN.equals(user.getRole())) {
-            throw new RuntimeException("Cannot ban an admin user");
-        }
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+        Guide guide = guideRepository.findByUserId(id)
+                .orElseThrow(() -> new IllegalArgumentException("Reset review is only available for guides"));
+        guide.setVerificationStatus(Guide.VerificationStatus.PENDING);
+        guideRepository.save(guide);
+        user.setUpdatedAt(OffsetDateTime.now(ZoneOffset.UTC));
+        User saved = userRepository.save(user);
+        return mapToAdminResponse(saved, guide);
+    }
+
+    @Transactional
+    public AdminUserResponse banUser(Long id) {
+        User user = requireMutableUser(id, "ban");
         user.setIsActive(false);
         User saved = userRepository.save(user);
         return mapToAdminResponse(saved);
     }
 
+    @Transactional
     public AdminUserResponse unbanUser(Long id) {
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
         user.setIsActive(true);
         User saved = userRepository.save(user);
         return mapToAdminResponse(saved);
@@ -69,11 +102,7 @@ public class AdminUserService {
 
     @Transactional
     public void removeUser(Long id) {
-        User user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found with id: " + id));
-        if (User.UserRole.ADMIN.equals(user.getRole())) {
-            throw new RuntimeException("Cannot remove an admin user");
-        }
+        User user = requireMutableUser(id, "remove");
 
         Long userId = user.getId();
         Guide guide = guideRepository.findByUserId(userId).orElse(null);
@@ -111,6 +140,29 @@ public class AdminUserService {
 
         // 5. User
         userRepository.delete(user);
+    }
+
+    private User requireMutableUser(Long id, String action) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+        if (User.UserRole.ADMIN.equals(user.getRole())) {
+            throw new IllegalArgumentException("Cannot " + action + " an admin user");
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null
+                && authentication.getPrincipal() instanceof User actor
+                && id.equals(actor.getId())) {
+            throw new IllegalArgumentException("You cannot " + action + " your own account");
+        }
+        return user;
+    }
+
+    private static String toLikePattern(String raw) {
+        String escaped = raw.toLowerCase(Locale.ROOT)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
     }
 
     private AdminUserResponse mapToAdminResponse(User user) {

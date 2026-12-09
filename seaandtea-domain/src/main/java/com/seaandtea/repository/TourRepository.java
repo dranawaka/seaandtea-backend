@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -119,12 +120,16 @@ public interface TourRepository extends JpaRepository<Tour, Long>, TourRepositor
     List<Tour> findAllByGuideIdOrderByCreatedAtDesc(@Param("guideId") Long guideId);
     
     // Find active tours from verified guides
-    @Query("SELECT t FROM Tour t WHERE t.isActive = true AND t.guide.verificationStatus = 'VERIFIED' ORDER BY t.createdAt DESC")
+    @Query("SELECT t FROM Tour t WHERE t.isActive = true AND t.guide.verificationStatus = 'VERIFIED' AND NOT EXISTS (SELECT a.id FROM Agency a WHERE a.id = t.agency.id AND a.status <> 'VERIFIED') ORDER BY t.createdAt DESC")
     Page<Tour> findActiveToursFromVerifiedGuides(Pageable pageable);
     
-    // Find active tours from verified guides with images
-    @Query("SELECT DISTINCT t FROM Tour t LEFT JOIN FETCH t.images WHERE t.isActive = true AND t.guide.verificationStatus = 'VERIFIED' ORDER BY t.createdAt DESC")
+    // Find active tours from verified guides with images. Suspended agencies stay out of public search.
+    @Query("SELECT DISTINCT t FROM Tour t LEFT JOIN FETCH t.images WHERE t.isActive = true AND t.guide.verificationStatus = 'VERIFIED' AND NOT EXISTS (SELECT a.id FROM Agency a WHERE a.id = t.agency.id AND a.status <> 'VERIFIED') ORDER BY t.createdAt DESC")
     Page<Tour> findActiveToursFromVerifiedGuidesWithImages(Pageable pageable);
+
+    List<Tour> findByAgency_Id(Long agencyId);
+
+    List<Tour> findByAgency_IdIn(Collection<Long> agencyIds);
 
     @Query("SELECT DISTINCT t FROM Tour t JOIN FETCH t.guide g JOIN FETCH g.user LEFT JOIN FETCH t.images WHERE t.isActive = true")
     List<Tour> findActiveForLinking();

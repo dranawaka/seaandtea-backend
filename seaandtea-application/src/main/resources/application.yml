@@ -55,6 +55,9 @@ spring:
       mail:
         smtp:
           auth: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
           starttls:
             enable: true
 
@@ -84,6 +87,9 @@ cloudinary:
   folder: ${CLOUDINARY_FOLDER:sea-and-tea}
 
 
+
+contact:
+  inbox: ${CONTACT_INBOX:info@seaandtea.com}
 
 agencies:
   enabled: ${AGENCIES_ENABLED:true}

@@ -119,8 +119,36 @@ public class Agency {
     @Column(name = "verified_by")
     private Long verifiedBy;
 
+    @Column(length = 80)
+    private String specialty;
+
+    @Column(name = "platform_commission_bps")
+    private Integer platformCommissionBps;
+
+    @Column(name = "submitted_at")
+    private LocalDateTime submittedAt;
+
+    @Column(name = "first_decision_at")
+    private LocalDateTime firstDecisionAt;
+
+    @Column(name = "sla_paused_at")
+    private LocalDateTime slaPausedAt;
+
+    @Column(name = "changes_requested_note", length = 1000)
+    private String changesRequestedNote;
+
+    @Column(name = "compliance_overdue")
+    @Builder.Default
+    private Boolean complianceOverdue = false;
+
+    @Column(name = "rejection_code", length = 60)
+    private String rejectionCode;
+
     @Column(name = "rejected_reason")
     private String rejectedReason;
+
+    @Column(name = "suspension_code", length = 60)
+    private String suspensionCode;
 
     @Column(name = "suspended_reason")
     private String suspendedReason;

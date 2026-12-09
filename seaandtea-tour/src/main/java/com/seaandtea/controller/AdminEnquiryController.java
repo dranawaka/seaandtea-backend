@@ -76,6 +76,37 @@ public class AdminEnquiryController {
         return Map.of("key", key, "value", body.get("value") == null ? "" : body.get("value"));
     }
 
+    @GetMapping("/enquiry-desk")
+    public Map<String, Object> desk() {
+        return admin.desk();
+    }
+
+    @GetMapping("/enquiry-desk/{kind}/{id}")
+    public Map<String, Object> deskCase(@PathVariable String kind, @PathVariable Long id) {
+        return admin.deskCase(kind, id);
+    }
+
+    @PostMapping("/enquiry-desk/{kind}/{id}/reveal")
+    public Map<String, Object> reveal(@PathVariable String kind, @PathVariable Long id, @RequestBody(required = false) Map<String, String> body, Authentication authentication) {
+        return admin.reveal(me(authentication), kind, id, body == null ? null : body.get("reason"));
+    }
+
+    @PostMapping("/enquiry-desk/{kind}/{id}/reply")
+    public Map<String, Object> reply(@PathVariable String kind, @PathVariable Long id, @RequestBody(required = false) Map<String, String> body, Authentication authentication) {
+        return admin.reply(me(authentication), kind, id, body == null ? null : body.get("body"), body == null ? null : body.get("mode"));
+    }
+
+    @PostMapping("/enquiry-desk/{kind}/{id}/escalate")
+    public Map<String, Object> escalate(@PathVariable String kind, @PathVariable Long id, Authentication authentication) {
+        return admin.escalate(me(authentication), kind, id);
+    }
+
+    @PostMapping("/enquiry-desk/{kind}/{id}/resolve")
+    public Map<String, Object> resolve(@PathVariable String kind, @PathVariable Long id, @RequestBody(required = false) Map<String, String> body, Authentication authentication) {
+        String note = body == null ? null : body.get("note");
+        return admin.resolve(me(authentication), kind, id, note);
+    }
+
     private User me(Authentication authentication) {
         return users.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));

@@ -15,6 +15,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Base64;
 
 @Service
@@ -148,9 +151,13 @@ public class AuthService {
                 .isVerified(user.getIsVerified())
                 .isActive(user.getIsActive())
                 .role(user.getRole())
-                .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
+                .createdAt(toUtcLocal(user.getCreatedAt()))
+                .updatedAt(toUtcLocal(user.getUpdatedAt()))
                 .build();
+    }
+
+    private static LocalDateTime toUtcLocal(OffsetDateTime value) {
+        return value == null ? null : value.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
     }
 }
 

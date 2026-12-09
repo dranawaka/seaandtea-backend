@@ -83,8 +83,12 @@ public class AgencyAccessService {
             list.add("agency.assign");
             list.add("agency.calendar");
             list.add("agency.inbox");
-            list.add("agency.tours");
             list.add("agency.members.remove");
+        }
+        if (!suspended
+                && membership.getAgency().getStatus() == AgencyStatus.VERIFIED
+                && (role == AgencyRole.OWNER || role == AgencyRole.MANAGER)) {
+            list.add("agency.tours");
         }
         if (role == AgencyRole.OWNER || role == AgencyRole.MANAGER) {
             list.add("agency.earnings");

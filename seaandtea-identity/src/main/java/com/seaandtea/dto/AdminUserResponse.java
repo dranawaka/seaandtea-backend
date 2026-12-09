@@ -8,7 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 
 /**
  * Admin view of a user, optionally including guide summary.
@@ -30,8 +30,8 @@ public class AdminUserResponse {
     private Boolean isVerified;
     private Boolean isActive;
     private User.UserRole role;
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    private OffsetDateTime createdAt;
+    private OffsetDateTime updatedAt;
 
     /** Present when user has a guide profile. */
     private GuideSummary guideSummary;

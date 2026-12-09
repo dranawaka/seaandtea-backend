@@ -6,12 +6,15 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
+import java.time.ZoneOffset;
 import java.util.Collection;
 import java.util.List;
 
@@ -66,21 +69,30 @@ public class User implements UserDetails {
     @Enumerated(EnumType.STRING)
     private UserRole role = UserRole.USER;
     
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
-    
+    @CreationTimestamp
+    @Convert(converter = UtcOffsetDateTimeConverter.class)
+    @Column(name = "created_at", updatable = false)
+    private OffsetDateTime createdAt;
+
+    @UpdateTimestamp
+    @Convert(converter = UtcOffsetDateTimeConverter.class)
     @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-    
+    private OffsetDateTime updatedAt;
+
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
+        OffsetDateTime now = OffsetDateTime.now(ZoneOffset.UTC);
+        if (createdAt == null) {
+            createdAt = now;
+        }
+        if (updatedAt == null) {
+            updatedAt = now;
+        }
     }
-    
+
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = OffsetDateTime.now(ZoneOffset.UTC);
     }
     
     @Override
@@ -100,7 +112,7 @@ public class User implements UserDetails {
     
     @Override
     public boolean isAccountNonLocked() {
-        return isActive;
+        return !Boolean.FALSE.equals(isActive);
     }
     
     @Override
@@ -115,7 +127,7 @@ public class User implements UserDetails {
     
     @Override
     public boolean isEnabled() {
-        return isActive;
+        return !Boolean.FALSE.equals(isActive);
     }
     
     public enum UserRole {

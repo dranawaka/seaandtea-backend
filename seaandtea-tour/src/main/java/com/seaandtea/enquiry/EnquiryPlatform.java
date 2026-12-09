@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.seaandtea.dto.BookingCreateRequest;
 import com.seaandtea.dto.BookingResponse;
 import com.seaandtea.entity.*;
+import com.seaandtea.entity.AgencyVocabulary.AgencyStatus;
 import com.seaandtea.entity.EnquiryVocabulary.*;
 import com.seaandtea.exception.CodedException;
 import com.seaandtea.exception.ResourceNotFoundException;
@@ -105,6 +106,9 @@ public class EnquiryPlatform implements EnquiryBridge {
         Tour tour = tours.findById(request.getTourId())
                 .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
                 .orElseThrow(() -> new ResourceNotFoundException("Tour", request.getTourId()));
+        if (tour.getAgency() != null && tour.getAgency().getStatus() != AgencyStatus.VERIFIED) {
+            throw new CodedException(409, "AGENCY_NOT_BOOKABLE", "This operator is not taking new bookings");
+        }
         if (tour.getGuide() != null && tour.getGuide().getUser() != null
                 && traveller.getId().equals(tour.getGuide().getUser().getId())) {
             throw new CodedException(403, "OWN_TOUR", "You can't enquire about your own tour");

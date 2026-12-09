@@ -22,6 +22,9 @@ class AgencyAccessServiceTest {
         assertTrue(access.permissions(guide, null).contains("agency.create"));
         assertFalse(access.permissions(guide, member(AgencyRole.GUIDE, AgencyStatus.VERIFIED)).contains("agency.create"));
         assertFalse(access.permissions(guide, member(AgencyRole.GUIDE, AgencyStatus.VERIFIED)).contains("agency.earnings.totals"));
+        assertTrue(access.permissions(guide, member(AgencyRole.OWNER, AgencyStatus.VERIFIED)).contains("agency.tours"));
+        assertFalse(access.permissions(guide, member(AgencyRole.OWNER, AgencyStatus.PENDING)).contains("agency.tours"));
+        assertFalse(access.permissions(guide, member(AgencyRole.OWNER, AgencyStatus.SUSPENDED)).contains("agency.tours"));
         assertTrue(access.permissions(guide, member(AgencyRole.OWNER, AgencyStatus.VERIFIED)).contains("agency.commission"));
         assertFalse(access.permissions(guide, member(AgencyRole.MANAGER, AgencyStatus.VERIFIED)).contains("agency.commission"));
         assertTrue(access.permissions(guide, member(AgencyRole.MANAGER, AgencyStatus.VERIFIED)).contains("agency.bookings"));

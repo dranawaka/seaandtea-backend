@@ -111,6 +111,9 @@ public class AgencyDeskService {
             throw new IllegalArgumentException("Business registration and SLTDA registration are required");
         }
         agency.setStatus(AgencyStatus.PENDING);
+        agency.setSubmittedAt(LocalDateTime.now());
+        agency.setSlaPausedAt(null);
+        agency.setChangesRequestedNote(null);
         return agencies.save(agency);
     }
 

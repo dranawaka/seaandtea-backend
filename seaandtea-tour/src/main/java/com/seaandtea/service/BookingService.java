@@ -6,6 +6,7 @@ import com.seaandtea.dto.BookingResponse;
 import com.seaandtea.entity.Booking;
 import com.seaandtea.entity.Booking.BookingStatus;
 import com.seaandtea.entity.Booking.PaymentStatus;
+import com.seaandtea.entity.AgencyVocabulary.AgencyStatus;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.entity.TourImage;
 import com.seaandtea.entity.User;
@@ -108,6 +109,9 @@ public class BookingService {
         Tour tour = tourRepository.findByIdForUpdate(request.getTourId())
                 .filter(item -> Boolean.TRUE.equals(item.getIsActive()))
                 .orElseThrow(() -> new ResourceNotFoundException("Tour", request.getTourId()));
+        if (tour.getAgency() != null && tour.getAgency().getStatus() != AgencyStatus.VERIFIED) {
+            throw new CodedException(409, "AGENCY_NOT_BOOKABLE", "This operator is not taking new bookings");
+        }
 
         int people = request.getNumberOfPeople();
         int capacity = capacity(tour);

@@ -27,6 +27,7 @@ public class GuideAgencyController {
     private final GuideRepository guides;
     private final GuideDeskService guideDesk;
     private final AgencyDeskService agencies;
+    private final AdminAgencyQueueService queue;
 
     @GetMapping("/api/v1/me/context")
     @PreAuthorize("isAuthenticated()")
@@ -344,32 +345,84 @@ public class GuideAgencyController {
 
     @GetMapping("/api/v1/admin/agencies")
     @PreAuthorize("hasRole('ADMIN')")
-    public Object adminAgencies(Authentication authentication, @RequestParam(required = false) String status) {
-        return agencies.adminList(currentUser.require(authentication), status);
+    public Object adminAgencies(Authentication authentication,
+                                 @RequestParam(required = false) String status,
+                                 @RequestParam(required = false) String q,
+                                 @RequestParam(required = false) String region,
+                                 @RequestParam(required = false) String specialty,
+                                 @RequestParam(required = false) String compliance) {
+        return queue.workspace(currentUser.require(authentication), status, q, region, specialty, compliance);
+    }
+
+    @GetMapping("/api/v1/admin/agencies/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object adminAgency(Authentication authentication, @PathVariable Long id) {
+        return queue.detail(currentUser.require(authentication), id);
+    }
+
+    @PostMapping("/api/v1/admin/agencies/invites")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object inviteAgency(Authentication authentication, @RequestBody Map<String, String> body) {
+        return queue.inviteOperator(currentUser.require(authentication), body.get("email"), body.get("name"),
+                body.get("region"), body.get("specialty"));
     }
 
     @PostMapping("/api/v1/admin/agencies/{id}/approve")
     @PreAuthorize("hasRole('ADMIN')")
-    public Object approve(Authentication authentication, @PathVariable Long id) {
-        return agencies.adminSetStatus(currentUser.require(authentication), id, com.seaandtea.entity.AgencyVocabulary.AgencyStatus.VERIFIED, null);
+    public Object approve(Authentication authentication, @PathVariable Long id,
+                           @RequestBody(required = false) Map<String, Object> body) {
+        boolean acknowledge = body != null && Boolean.TRUE.equals(body.get("acknowledgeGaps"));
+        return queue.approve(currentUser.require(authentication), id, acknowledge);
     }
 
     @PostMapping("/api/v1/admin/agencies/{id}/reject")
     @PreAuthorize("hasRole('ADMIN')")
     public Object reject(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, String> body) {
-        return agencies.adminSetStatus(currentUser.require(authentication), id, com.seaandtea.entity.AgencyVocabulary.AgencyStatus.REJECTED, body.get("reason"));
+        return queue.reject(currentUser.require(authentication), id, body.get("reasonCode"), body.get("note"));
+    }
+
+    @PostMapping("/api/v1/admin/agencies/{id}/request-changes")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object requestChanges(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, String> body) {
+        return queue.requestChanges(currentUser.require(authentication), id, body.get("note"));
     }
 
     @PostMapping("/api/v1/admin/agencies/{id}/suspend")
     @PreAuthorize("hasRole('ADMIN')")
     public Object suspend(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, String> body) {
-        return agencies.adminSetStatus(currentUser.require(authentication), id, com.seaandtea.entity.AgencyVocabulary.AgencyStatus.SUSPENDED, body.get("reason"));
+        return queue.suspend(currentUser.require(authentication), id, body.get("reasonCode"), body.get("note"));
     }
 
     @PostMapping("/api/v1/admin/agencies/{id}/reinstate")
     @PreAuthorize("hasRole('ADMIN')")
     public Object reinstate(Authentication authentication, @PathVariable Long id) {
-        return agencies.adminSetStatus(currentUser.require(authentication), id, com.seaandtea.entity.AgencyVocabulary.AgencyStatus.VERIFIED, null);
+        return queue.reinstate(currentUser.require(authentication), id);
+    }
+
+    @PostMapping("/api/v1/admin/agencies/{id}/reopen")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object reopen(Authentication authentication, @PathVariable Long id) {
+        return queue.reopen(currentUser.require(authentication), id);
+    }
+
+    @PostMapping("/api/v1/admin/agencies/{id}/notes")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object addNote(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, String> body) {
+        return queue.addNote(currentUser.require(authentication), id, body.get("body"));
+    }
+
+    @PostMapping("/api/v1/admin/agencies/{id}/commission")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object commission(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, Object> body) {
+        Object raw = body.get("bps");
+        int bps = raw instanceof Number number ? number.intValue() : Integer.parseInt(String.valueOf(raw));
+        return queue.setCommission(currentUser.require(authentication), id, bps);
+    }
+
+    @PostMapping("/api/v1/admin/agencies/documents/{id}/verification")
+    @PreAuthorize("hasRole('ADMIN')")
+    public Object verifyDocument(Authentication authentication, @PathVariable Long id, @RequestBody Map<String, Object> body) {
+        return queue.setDocumentVerified(currentUser.require(authentication), id, Boolean.TRUE.equals(body.get("verified")));
     }
 
     @GetMapping("/api/v1/admin/documents/{type}/{id}/download")

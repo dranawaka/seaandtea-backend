@@ -21,7 +21,38 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     boolean existsByEmail(String email);
 
-    @Query("SELECT u FROM User u WHERE (:role IS NULL OR u.role = :role) AND (:isActive IS NULL OR u.isActive = :isActive) ORDER BY u.createdAt DESC")
-    Page<User> findAllForAdmin(@Param("role") User.UserRole role, @Param("isActive") Boolean isActive, Pageable pageable);
+    @Query(
+            value = """
+                    SELECT u FROM User u
+                    WHERE (:role IS NULL OR u.role = :role)
+                      AND (:active IS NULL OR u.isActive = :active)
+                      AND (
+                            :applySearch = false
+                            OR LOWER(u.firstName) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(u.lastName) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(CONCAT(COALESCE(u.firstName, ''), ' ', COALESCE(u.lastName, ''))) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(u.email) LIKE :pattern ESCAPE '\\'
+                            OR (:idExact > 0 AND u.id = :idExact)
+                      )
+                    """,
+            countQuery = """
+                    SELECT COUNT(u) FROM User u
+                    WHERE (:role IS NULL OR u.role = :role)
+                      AND (:active IS NULL OR u.isActive = :active)
+                      AND (
+                            :applySearch = false
+                            OR LOWER(u.firstName) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(u.lastName) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(CONCAT(COALESCE(u.firstName, ''), ' ', COALESCE(u.lastName, ''))) LIKE :pattern ESCAPE '\\'
+                            OR LOWER(u.email) LIKE :pattern ESCAPE '\\'
+                            OR (:idExact > 0 AND u.id = :idExact)
+                      )
+                    """)
+    Page<User> findAllForAdmin(@Param("role") User.UserRole role,
+                               @Param("active") Boolean active,
+                               @Param("applySearch") boolean applySearch,
+                               @Param("pattern") String pattern,
+                               @Param("idExact") long idExact,
+                               Pageable pageable);
 }
 
