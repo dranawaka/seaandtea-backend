@@ -51,6 +51,14 @@ public class GuideProfileResponse {
     private String publicPhoneSecondary;
     @JsonView(ApiViews.Public.class)
     private String address;
+    @JsonView(ApiViews.Internal.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String nationalId;
+    @JsonView(ApiViews.Internal.class)
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private String licenceNumber;
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    private Boolean exists;
     @JsonView(ApiViews.Public.class)
     private String website;
     @JsonView(ApiViews.Public.class)

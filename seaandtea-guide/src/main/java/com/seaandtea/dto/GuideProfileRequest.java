@@ -18,6 +18,15 @@ public class GuideProfileRequest {
     @NotBlank(message = "Bio is required")
     @Size(min = 50, message = "Bio must be at least 50 characters long")
     private String bio;
+
+    @Size(max = 500, message = "Address cannot exceed 500 characters")
+    private String address;
+
+    @Size(max = 32, message = "National ID cannot exceed 32 characters")
+    private String nationalId;
+
+    @Size(max = 64, message = "Licence number cannot exceed 64 characters")
+    private String licenceNumber;
     
     @NotNull(message = "Hourly rate is required")
     @DecimalMin(value = "0.01", message = "Hourly rate must be greater than 0")

@@ -28,6 +28,8 @@ class GuideProfileResponseVisibilityTest {
                 .publicEmail("info@ceylonmydream.com")
                 .publicPhone("+94 11 224 7633")
                 .bio("Public bio")
+                .nationalId("199012345678")
+                .licenceNumber("SLTDA-1")
                 .verificationDocuments(List.of("https://files.example/id.pdf"))
                 .specialties(List.of(GuideProfileResponse.GuideSpecialtyResponse.builder()
                         .specialty("Tea")
@@ -45,6 +47,9 @@ class GuideProfileResponseVisibilityTest {
         assertFalse(publicJson.contains("publicEmail"));
         assertFalse(publicJson.contains("+94 11 224 7633"));
         assertFalse(publicJson.contains("publicPhone"));
+        assertFalse(publicJson.contains("199012345678"));
+        assertFalse(publicJson.contains("nationalId"));
+        assertFalse(publicJson.contains("SLTDA-1"));
         assertFalse(publicJson.contains("verificationDocuments"));
         assertFalse(publicJson.contains("cert.pdf"));
         assertTrue(publicJson.contains("Public bio"));
@@ -57,6 +62,7 @@ class GuideProfileResponseVisibilityTest {
 
         String ownerJson = mapper.writeValueAsString(response);
         assertTrue(ownerJson.contains("guide@seaandtea.com"));
+        assertTrue(ownerJson.contains("199012345678"));
         assertTrue(ownerJson.contains("id.pdf"));
     }
 

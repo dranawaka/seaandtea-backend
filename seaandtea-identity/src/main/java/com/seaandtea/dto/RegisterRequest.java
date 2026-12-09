@@ -23,11 +23,11 @@ public class RegisterRequest {
     private String password;
     
     @NotBlank(message = "First name is required")
-    @Size(min = 2, max = 100, message = "First name must be between 2 and 100 characters")
+    @Size(min = 1, max = 255, message = "First name must be between 1 and 255 characters")
     private String firstName;
     
     @NotBlank(message = "Last name is required")
-    @Size(min = 2, max = 100, message = "Last name must be between 2 and 100 characters")
+    @Size(min = 1, max = 255, message = "Last name must be between 1 and 255 characters")
     private String lastName;
     
     @Pattern(regexp = "^\\+?\\d{7,15}$", message = "Enter a phone number with 7 to 15 digits")

@@ -74,6 +74,9 @@ public class GuideService {
         Guide guide = Guide.builder()
                 .user(user)
                 .bio(request.getBio())
+                .address(blank(request.getAddress()))
+                .nationalId(blank(request.getNationalId()))
+                .licenceNumber(blank(request.getLicenceNumber()))
                 .hourlyRate(request.getHourlyRate())
                 .dailyRate(request.getDailyRate())
                 .responseTimeHours(request.getResponseTimeHours())
@@ -140,6 +143,9 @@ public class GuideService {
         Guide guide = Guide.builder()
                 .user(user)
                 .bio(request.getBio())
+                .address(blank(request.getAddress()))
+                .nationalId(blank(request.getNationalId()))
+                .licenceNumber(blank(request.getLicenceNumber()))
                 .hourlyRate(request.getHourlyRate())
                 .dailyRate(request.getDailyRate())
                 .responseTimeHours(request.getResponseTimeHours())
@@ -193,6 +199,15 @@ public class GuideService {
         
         // Update basic guide information
         guide.setBio(request.getBio());
+        if (request.getAddress() != null) {
+            guide.setAddress(blank(request.getAddress()));
+        }
+        if (request.getNationalId() != null) {
+            guide.setNationalId(blank(request.getNationalId()));
+        }
+        if (request.getLicenceNumber() != null) {
+            guide.setLicenceNumber(blank(request.getLicenceNumber()));
+        }
         guide.setHourlyRate(request.getHourlyRate());
         guide.setDailyRate(request.getDailyRate());
         guide.setResponseTimeHours(request.getResponseTimeHours());
@@ -620,11 +635,13 @@ public class GuideService {
                 .userEmail(guide.getUser().getEmail())
                 .profilePictureUrl(guide.getUser().getProfilePictureUrl())
                 .bio(guide.getBio())
+                .address(guide.getAddress())
+                .nationalId(guide.getNationalId())
+                .licenceNumber(guide.getLicenceNumber())
                 .companyName(guide.getCompanyName())
                 .publicEmail(guide.getPublicEmail())
                 .publicPhone(guide.getPublicPhone())
                 .publicPhoneSecondary(guide.getPublicPhoneSecondary())
-                .address(guide.getAddress())
                 .website(guide.getWebsite())
                 .hourlyRate(guide.getHourlyRate())
                 .dailyRate(guide.getDailyRate())
@@ -650,6 +667,14 @@ public class GuideService {
 
     private <T> List<T> safeList(List<T> values) {
         return values == null ? List.of() : values;
+    }
+
+    private static String blank(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
     
     private GuideProfileResponse.GuideSpecialtyResponse mapSpecialtyToResponse(GuideSpecialty specialty) {

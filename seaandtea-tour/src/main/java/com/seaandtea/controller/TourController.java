@@ -121,7 +121,7 @@ public class TourController {
             @Parameter(description = "Search term for title, description, destination, or meeting point")
             @RequestParam(required = false) String searchTerm,
 
-            @Parameter(description = "Exact destination, for example Ella or Galle")
+            @Parameter(description = "A place name. Matches that place inside a comma-separated destination list.")
             @RequestParam(required = false) String destination,
             
             @Parameter(description = "Filter by category")

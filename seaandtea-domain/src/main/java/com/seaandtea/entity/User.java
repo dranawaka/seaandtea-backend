@@ -49,6 +49,9 @@ public class User implements UserDetails {
     private LocalDate dateOfBirth;
     
     private String nationality;
+
+    @Column(length = 255)
+    private String location;
     
     @Column(name = "profile_picture_url", length = 1000)
     private String profilePictureUrl;

@@ -15,7 +15,7 @@ public class AppSetting {
     @Id
     @Column(name = "setting_key", length = 80)
     private String settingKey;
-    @Column(name = "value_json", length = 500)
+    @Column(name = "value_json", length = 4000)
     private String valueJson;
     @Column(name = "updated_by")
     private Long updatedBy;

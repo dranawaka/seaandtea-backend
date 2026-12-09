@@ -45,6 +45,7 @@ public class AuthService {
                 .phone(request.getPhone())
                 .dateOfBirth(request.getDateOfBirth())
                 .nationality(firstText(request.getNationality(), request.getLocation()))
+                .location(firstText(request.getLocation(), null))
                 .role(roleFor(request.getUserType()))
                 .build();
         
@@ -169,6 +170,7 @@ public class AuthService {
                 .phone(user.getPhone())
                 .dateOfBirth(user.getDateOfBirth())
                 .nationality(user.getNationality())
+                .location(user.getLocation())
                 .profilePictureUrl(user.getProfilePictureUrl())
                 .isVerified(user.getIsVerified())
                 .isActive(user.getIsActive())

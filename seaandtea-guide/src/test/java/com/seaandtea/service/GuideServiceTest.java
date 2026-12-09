@@ -79,6 +79,9 @@ class GuideServiceTest {
         
         testRequest = GuideProfileRequest.builder()
                 .bio("Experienced tour guide with 5 years of experience in cultural tours and adventure activities.")
+                .address("No 12 Temple Road, Kandy")
+                .nationalId("199012345678")
+                .licenceNumber("SLTDA-100")
                 .hourlyRate(new BigDecimal("25.00"))
                 .dailyRate(new BigDecimal("200.00"))
                 .responseTimeHours(24)
@@ -130,6 +133,9 @@ class GuideServiceTest {
         assertEquals("Doe", response.getUserLastName());
         assertEquals("test@example.com", response.getUserEmail());
         assertEquals(testRequest.getBio(), response.getBio());
+        assertEquals("No 12 Temple Road, Kandy", response.getAddress());
+        assertEquals("199012345678", response.getNationalId());
+        assertEquals("SLTDA-100", response.getLicenceNumber());
         assertEquals(testRequest.getHourlyRate(), response.getHourlyRate());
         assertEquals(testRequest.getDailyRate(), response.getDailyRate());
         assertEquals(testRequest.getResponseTimeHours(), response.getResponseTimeHours());
@@ -166,6 +172,9 @@ class GuideServiceTest {
         assertEquals("Doe", response.getUserLastName());
         assertEquals("test@example.com", response.getUserEmail());
         assertEquals(testRequest.getBio(), response.getBio());
+        assertEquals("No 12 Temple Road, Kandy", response.getAddress());
+        assertEquals("199012345678", response.getNationalId());
+        assertEquals("SLTDA-100", response.getLicenceNumber());
         assertEquals(testRequest.getHourlyRate(), response.getHourlyRate());
         assertEquals(testRequest.getDailyRate(), response.getDailyRate());
         assertEquals(testRequest.getResponseTimeHours(), response.getResponseTimeHours());

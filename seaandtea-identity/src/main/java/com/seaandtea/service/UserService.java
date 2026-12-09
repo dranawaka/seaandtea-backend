@@ -45,6 +45,9 @@ public class UserService {
         if (updateRequest.getNationality() != null) {
             user.setNationality(updateRequest.getNationality());
         }
+        if (updateRequest.getLocation() != null) {
+            user.setLocation(blank(updateRequest.getLocation()));
+        }
         
         User savedUser = userRepository.save(user);
         return mapToUserDto(savedUser);
@@ -111,6 +114,7 @@ public class UserService {
                 .phone(user.getPhone())
                 .dateOfBirth(user.getDateOfBirth())
                 .nationality(user.getNationality())
+                .location(user.getLocation())
                 .profilePictureUrl(user.getProfilePictureUrl())
                 .isVerified(user.getIsVerified())
                 .isActive(user.getIsActive())
@@ -122,5 +126,13 @@ public class UserService {
 
     private static LocalDateTime toUtcLocal(OffsetDateTime value) {
         return value == null ? null : value.withOffsetSameInstant(ZoneOffset.UTC).toLocalDateTime();
+    }
+
+    private static String blank(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

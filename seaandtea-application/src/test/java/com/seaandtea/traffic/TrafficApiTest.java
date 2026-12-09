@@ -8,6 +8,7 @@ import com.seaandtea.repository.GuideRepository;
 import com.seaandtea.repository.NewsPostRepository;
 import com.seaandtea.repository.TourRepository;
 import com.seaandtea.repository.UserRepository;
+import com.seaandtea.schema.PendingColumnPatch;
 import com.seaandtea.security.JwtService;
 import com.seaandtea.service.FileUploadService;
 import org.junit.jupiter.api.BeforeEach;
@@ -17,6 +18,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -49,6 +51,12 @@ class TrafficApiTest {
 
     @Autowired
     private JwtService jwtService;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @Autowired
+    private PendingColumnPatch columnPatch;
 
     @MockBean
     private FileUploadService fileUploadService;
@@ -167,6 +175,21 @@ class TrafficApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"visitorKey\":\"" + visitor + "\",\"path\":\"/admin/traffic\"}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void presenceWorksAfterTheIpColumnIsAdded() throws Exception {
+        jdbc.execute("ALTER TABLE traffic_presence DROP COLUMN IF EXISTS ip_address");
+        try {
+            columnPatch.run(null);
+            String visitor = UUID.randomUUID().toString();
+            mockMvc.perform(post("/api/v1/traffic/presence")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content("{\"visitorKey\":\"" + visitor + "\",\"path\":\"/guides\"}"))
+                    .andExpect(status().isNoContent());
+        } finally {
+            columnPatch.run(null);
+        }
     }
 
     private User user(String email, User.UserRole role) {

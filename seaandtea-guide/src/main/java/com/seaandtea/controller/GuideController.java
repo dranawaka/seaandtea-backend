@@ -65,7 +65,7 @@ public class GuideController {
         log.info("  PUT    /api/v1/guides/{guideId}");
         log.info("  DELETE /api/v1/guides/my-profile");
         log.info("  DELETE /api/v1/guides/{guideId}");
-        log.info("  GET    /api/v1/guides/my-profile/exists - Get guide profile if exists (returns profile or 404)");
+        log.info("  GET    /api/v1/guides/my-profile/exists - Get guide profile if exists (exists:false when missing)");
         log.info("  POST   /api/v1/guides/my-profile/picture - Upload guide profile picture (GUIDE only)");
         log.info("  GET    /api/v1/guides/test-public        - Test public endpoint (PUBLIC - no auth required)");
         log.info("  GET    /api/v1/guides/verified           - Get all verified guides (PUBLIC - no auth required)");
@@ -563,7 +563,8 @@ public class GuideController {
     
     /**
      * Get guide profile for the authenticated user if it exists
-     * Returns the full guide profile information or 404 if not found
+     * Returns the full guide profile, or {@code exists: false} when the account has none.
+     * A missing profile is not an error, so this does not answer 404.
      */
     @GetMapping("/my-profile/exists")
     @PreAuthorize("hasRole('USER') or hasRole('GUIDE') or hasRole('ADMIN')")
@@ -582,8 +583,9 @@ public class GuideController {
             return responseEntity;
         } catch (IllegalArgumentException e) {
             log.info("No guide profile found for user ID: {}", userId);
-            ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.notFound().build();
-            logResponse(HttpStatus.NOT_FOUND, null);
+            GuideProfileResponse missing = GuideProfileResponse.builder().exists(false).build();
+            ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(missing);
+            logResponse(HttpStatus.OK, missing);
             return responseEntity;
         }
     }

@@ -46,6 +46,12 @@ public class Guide {
     @Column(length = 500)
     private String address;
 
+    @Column(name = "national_id", length = 32)
+    private String nationalId;
+
+    @Column(name = "licence_number", length = 64)
+    private String licenceNumber;
+
     private String website;
     
     @Column(name = "hourly_rate")

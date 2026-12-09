@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="022-site-contact-column" author="seaandtea">
+        <modifyDataType tableName="app_setting" columnName="value_json" newDataType="VARCHAR(4000)"/>
+    </changeSet>
+
+    <changeSet id="022-site-contact-row" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM app_setting WHERE setting_key = 'site.contact'</sqlCheck>
+        </preConditions>
+        <insert tableName="app_setting">
+            <column name="setting_key" value="site.contact"/>
+            <column name="value_json" value="{&quot;emails&quot;:[{&quot;value&quot;:&quot;info@seaandtea.com&quot;,&quot;visible&quot;:true}],&quot;phones&quot;:[],&quot;address&quot;:{&quot;value&quot;:&quot;&quot;,&quot;visible&quot;:false}}"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

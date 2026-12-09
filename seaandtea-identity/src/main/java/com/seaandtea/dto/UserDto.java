@@ -22,6 +22,7 @@ public class UserDto {
     private String phone;
     private LocalDate dateOfBirth;
     private String nationality;
+    private String location;
     private String profilePictureUrl;
     private Boolean isVerified;
     private Boolean isActive;

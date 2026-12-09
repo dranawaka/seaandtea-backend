@@ -67,11 +67,7 @@ public class TourRepositoryImpl implements TourRepositoryCustom {
             params.put("instantBooking", instantBooking);
         }
         if (destination != null && !destination.isBlank()) {
-            where.append(" AND (LOWER(t.destination) = LOWER(:destination)")
-                    .append(" OR LOWER(t.destination) LIKE LOWER(CONCAT(:destination, ',%'))")
-                    .append(" OR LOWER(t.destination) LIKE LOWER(CONCAT('%, ', :destination, ',%'))")
-                    .append(" OR LOWER(t.destination) LIKE LOWER(CONCAT('%, ', :destination))")
-                    .append(")");
+            where.append(" AND ").append(destinationMatch("t"));
             params.put("destination", destination.trim());
         }
         if (searchTerm != null && !searchTerm.isBlank()) {
@@ -104,6 +100,26 @@ public class TourRepositoryImpl implements TourRepositoryCustom {
 
     private static void bind(TypedQuery<?> query, Map<String, Object> params) {
         params.forEach(query::setParameter);
+    }
+
+    /**
+     * A tour can store many places in one comma-separated string.
+     * JPQL CONCAT takes two arguments, so a middle-city pattern has to be nested
+     * or only the first and last places match.
+     */
+    static String destinationMatch(String alias) {
+        String column = "LOWER(" + alias + ".destination)";
+        return "(" + column + " = LOWER(:destination)"
+                + " OR " + column + " LIKE LOWER(CONCAT(:destination, ',%'))"
+                + " OR " + column + " LIKE LOWER(CONCAT(CONCAT('%, ', :destination), ',%'))"
+                + " OR " + column + " LIKE LOWER(CONCAT('%, ', :destination))"
+                + " OR " + column + " LIKE LOWER(CONCAT(CONCAT('%,', :destination), ',%'))"
+                + " OR " + column + " LIKE LOWER(CONCAT('%,', :destination))"
+                + " OR " + column + " LIKE LOWER(CONCAT(:destination, ' %'))"
+                + " OR " + column + " LIKE LOWER(CONCAT(CONCAT('%, ', :destination), ' %'))"
+                + " OR " + column + " LIKE LOWER(CONCAT(CONCAT('%/', :destination), '%'))"
+                + " OR " + column + " LIKE LOWER(CONCAT(CONCAT('%(', :destination), ')%'))"
+                + ")";
     }
 
     private static String orderClause(String sortBy, String sortDirection) {
