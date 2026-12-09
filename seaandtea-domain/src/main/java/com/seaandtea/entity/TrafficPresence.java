@@ -40,6 +40,9 @@ public class TrafficPresence {
     @Column(length = 120)
     private String city;
 
+    @Column(name = "ip_address", length = 45)
+    private String ipAddress;
+
     @Column(name = "last_seen", nullable = false)
     private LocalDateTime lastSeen;
 }

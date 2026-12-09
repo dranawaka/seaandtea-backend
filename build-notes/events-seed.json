@@ -1,0 +1,564 @@
+{
+  "_meta": {
+    "generated": "2026-12-07",
+    "timezone": "America/New_York",
+    "note": "Additive to things-to-do-seed.json. `enrichments` PATCH existing events by slug (never change existing dates or status); `newEvents` are new. Facts only from cited sources. status DRAFT or needsVerification = a person must verify before publish. Coordinates are null on purpose: the admin fills them or the page uses mapQuery. heroImageUrl is null: no licensed images yet. No phone numbers or e-mails anywhere.",
+    "fieldNotes": {
+      "islandWide": "true = no map block",
+      "priceNote": "as published by the organiser; never converted",
+      "type SEASONAL": "new enum value used only by season windows (optional)"
+    }
+  },
+  "enrichments": [
+    {
+      "organizerName": "Community celebration (no single organiser)",
+      "organizerType": "COMMUNITY",
+      "islandWide": true,
+      "mapQuery": null,
+      "tags": [
+        "harvest",
+        "tamil",
+        "family-friendly",
+        "food"
+      ],
+      "free": true,
+      "priceNote": "Celebrated at home and in kovils; no tickets.",
+      "slug": "thai-pongal",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Hindu temples across the island",
+      "organizerType": "TEMPLE",
+      "islandWide": true,
+      "tags": [
+        "night-vigil",
+        "hindu",
+        "temple"
+      ],
+      "free": true,
+      "priceNote": "Temple observances; no tickets.",
+      "slug": "maha-sivarathri",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Galle Literary Festival",
+      "organizerType": "FESTIVAL_ORGANISER",
+      "organizerUrl": "https://galleliteraryfestival.com/",
+      "venueAddress": "Galle Fort, Galle",
+      "mapQuery": "Galle Fort, Galle, Sri Lanka",
+      "tags": [
+        "books",
+        "writers",
+        "galle-fort",
+        "ticketed-sessions"
+      ],
+      "free": null,
+      "priceNote": "Check the organiser for programme and session passes.",
+      "ticketUrl": "https://galleliteraryfestival.com/",
+      "needsVerification": [
+        "price",
+        "venues for 2027"
+      ],
+      "slug": "galle-literary-festival",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Community celebration (public holiday)",
+      "organizerType": "COMMUNITY",
+      "islandWide": true,
+      "tags": [
+        "new-year",
+        "family-friendly",
+        "food",
+        "sinhala",
+        "tamil"
+      ],
+      "free": true,
+      "priceNote": "Home and community customs; no tickets.",
+      "slug": "sinhala-tamil-new-year",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Temples, communities and local councils",
+      "organizerType": "COMMUNITY",
+      "islandWide": true,
+      "tags": [
+        "lanterns",
+        "pandals",
+        "buddhist",
+        "family-friendly",
+        "photography"
+      ],
+      "free": true,
+      "priceNote": "Lanterns, pandals and dansal are public and free to visit.",
+      "slug": "vesak",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Mihintale and Anuradhapura temples",
+      "organizerType": "TEMPLE",
+      "mapQuery": "Mihintale, Sri Lanka",
+      "tags": [
+        "pilgrimage",
+        "buddhist",
+        "mihintale"
+      ],
+      "free": true,
+      "priceNote": "Pilgrimage; no tickets.",
+      "slug": "poson",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Colombo Hindu temples",
+      "organizerType": "TEMPLE",
+      "mapQuery": "Sea Street, Colombo, Sri Lanka",
+      "tags": [
+        "procession",
+        "hindu",
+        "colombo"
+      ],
+      "free": true,
+      "priceNote": "Street procession; no tickets.",
+      "needsVerification": [
+        "route",
+        "dates"
+      ],
+      "slug": "vel-festival-colombo",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Kataragama Devalaya",
+      "organizerType": "TEMPLE",
+      "mapQuery": "Kataragama, Sri Lanka",
+      "tags": [
+        "pilgrimage",
+        "multi-faith",
+        "fire-walking"
+      ],
+      "free": true,
+      "priceNote": "Pilgrimage; no tickets.",
+      "needsVerification": [
+        "dates 2027"
+      ],
+      "slug": "kataragama-esala-festival",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Sri Dalada Maligawa (Temple of the Sacred Tooth Relic)",
+      "organizerType": "TEMPLE",
+      "organizerUrl": "https://sridaladamaligawa.lk/kandy-esala-perahera/",
+      "venueAddress": "Sri Dalada Veediya, Kandy",
+      "mapQuery": "Temple of the Sacred Tooth Relic, Kandy, Sri Lanka",
+      "tags": [
+        "procession",
+        "elephants",
+        "kandy",
+        "photography",
+        "buddhist"
+      ],
+      "free": null,
+      "priceNote": "Street viewing is generally free; reserved seats are sold separately by local sellers. Confirm locally.",
+      "needsVerification": [
+        "seat prices",
+        "2027 dates (TBA)"
+      ],
+      "slug": "kandy-esala-perahera",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Hindu community",
+      "organizerType": "COMMUNITY",
+      "islandWide": true,
+      "tags": [
+        "lights",
+        "hindu",
+        "family-friendly"
+      ],
+      "free": true,
+      "priceNote": "Home and temple celebrations; no tickets.",
+      "slug": "deepavali",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Nallur Kandaswamy Temple",
+      "organizerType": "TEMPLE",
+      "mapQuery": "Nallur Kandaswamy Temple, Jaffna, Sri Lanka",
+      "tags": [
+        "hindu",
+        "jaffna",
+        "chariot-festival"
+      ],
+      "free": true,
+      "priceNote": "Temple festival; no tickets.",
+      "needsVerification": [
+        "dates 2027",
+        "organiser URL"
+      ],
+      "slug": "nallur-festival-jaffna",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Kelaniya Raja Maha Vihara",
+      "organizerType": "TEMPLE",
+      "mapQuery": "Kelaniya Raja Maha Vihara, Sri Lanka",
+      "tags": [
+        "procession",
+        "buddhist",
+        "near-colombo"
+      ],
+      "free": true,
+      "priceNote": "Temple procession; no tickets.",
+      "needsVerification": [
+        "dates 2027"
+      ],
+      "slug": "duruthu-perahera-kelaniya",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "organizerName": "Gangaramaya Temple",
+      "organizerType": "TEMPLE",
+      "mapQuery": "Gangaramaya Temple, Colombo, Sri Lanka",
+      "tags": [
+        "procession",
+        "buddhist",
+        "colombo",
+        "elephants"
+      ],
+      "free": true,
+      "priceNote": "Temple procession; no tickets.",
+      "needsVerification": [
+        "dates 2027"
+      ],
+      "slug": "navam-perahera-colombo",
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    }
+  ],
+  "newEvents": [
+    {
+      "slug": "sl-v-south-africa-first-test-galle-2027",
+      "name": "Sri Lanka v South Africa, first Test (Galle)",
+      "type": "SPORT",
+      "tradition": "SECULAR",
+      "recurrenceType": "ONE_OFF",
+      "typicalStartMonth": 3,
+      "typicalEndMonth": 3,
+      "destinationSlug": "galle",
+      "venueName": "Galle International Stadium",
+      "venueAddress": "Galle Fort area, Galle",
+      "mapQuery": "Galle International Stadium, Galle, Sri Lanka",
+      "summary": "Five-day Test cricket beside the Galle Fort ramparts, part of the 2025-27 World Test Championship cycle.",
+      "description": "Test cricket at Galle is one of the island's classic sporting settings, with the old fort walls and the Indian Ocean beside the ground. Sri Lanka host South Africa for a two-Test series; the first match is reported for Galle. Dates and venues are as reported and may still change, so check Sri Lanka Cricket before planning around them.\n\nFive-day Tests are slow-burn: many visitors drop in for a session, then walk the fort or eat on the coast. A local guide can combine a day at the cricket with Galle Fort and the south coast.",
+      "organizerName": "Sri Lanka Cricket",
+      "organizerType": "SPORTS_BODY",
+      "organizerUrl": "https://www.srilankacricket.lk/",
+      "tags": [
+        "cricket",
+        "test-match",
+        "galle-fort",
+        "ticketed"
+      ],
+      "free": false,
+      "priceNote": "Ticketed. Prices and sales are set by the organiser; not published when this was written.",
+      "ticketUrl": null,
+      "status": "PUBLISHED",
+      "occurrences": [
+        {
+          "year": 2027,
+          "startDate": "2027-03-03",
+          "endDate": "2027-03-07",
+          "dateStatus": "EXPECTED",
+          "statusSourceUrl": "https://www.ft.lk/sports/Galle-and-Pallekele-to-host-SL-SA-Tests/23-801182",
+          "notes": "Reported by Daily FT on 8 Dec 2026 (Sri Lanka time); not yet seen on the organiser's own fixtures page. Start time not published."
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.ft.lk/sports/Galle-and-Pallekele-to-host-SL-SA-Tests/23-801182",
+          "label": "Daily FT: Galle and Pallekele to host SL-SA Tests (8 Dec 2026)",
+          "kind": "SECONDARY"
+        }
+      ],
+      "needsVerification": [
+        "confirm dates and start time on srilankacricket.lk",
+        "ticket sales page",
+        "rename occurrence to CONFIRMED once SLC publishes"
+      ],
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "slug": "sl-v-south-africa-second-test-pallekele-2027",
+      "name": "Sri Lanka v South Africa, second Test (Pallekele)",
+      "type": "SPORT",
+      "tradition": "SECULAR",
+      "recurrenceType": "ONE_OFF",
+      "typicalStartMonth": 3,
+      "typicalEndMonth": 3,
+      "destinationSlug": "kandy",
+      "venueName": "Pallekele International Cricket Stadium",
+      "venueAddress": "Pallekele, near Kandy",
+      "mapQuery": "Pallekele International Cricket Stadium, Kandy, Sri Lanka",
+      "summary": "Five-day Test in the hills outside Kandy, the second match of the Sri Lanka v South Africa series.",
+      "description": "The second Test of the series is reported for Pallekele, about 15 km outside Kandy, with the hill-country backdrop. Dates are as reported and may change, so confirm with Sri Lanka Cricket.\n\nPallekele pairs well with Kandy's Temple of the Sacred Tooth Relic, the botanical gardens and tea country. A local guide can build a trip around the match days.",
+      "organizerName": "Sri Lanka Cricket",
+      "organizerType": "SPORTS_BODY",
+      "organizerUrl": "https://www.srilankacricket.lk/",
+      "tags": [
+        "cricket",
+        "test-match",
+        "kandy",
+        "ticketed"
+      ],
+      "free": false,
+      "priceNote": "Ticketed. Prices and sales are set by the organiser; not published when this was written.",
+      "status": "PUBLISHED",
+      "occurrences": [
+        {
+          "year": 2027,
+          "startDate": "2027-03-11",
+          "endDate": "2027-03-15",
+          "dateStatus": "EXPECTED",
+          "statusSourceUrl": "https://www.ft.lk/sports/Galle-and-Pallekele-to-host-SL-SA-Tests/23-801182",
+          "notes": "Reported by Daily FT on 8 Dec 2026 (Sri Lanka time); not yet seen on the organiser's own fixtures page."
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.ft.lk/sports/Galle-and-Pallekele-to-host-SL-SA-Tests/23-801182",
+          "label": "Daily FT: Galle and Pallekele to host SL-SA Tests (8 Dec 2026)",
+          "kind": "SECONDARY"
+        }
+      ],
+      "needsVerification": [
+        "confirm dates and start time on srilankacricket.lk",
+        "ticket sales page"
+      ],
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "slug": "england-women-in-sri-lanka-t20is-pallekele-2027",
+      "name": "Sri Lanka Women v England Women, T20Is (Pallekele)",
+      "type": "SPORT",
+      "tradition": "SECULAR",
+      "recurrenceType": "ONE_OFF",
+      "typicalStartMonth": 2,
+      "typicalEndMonth": 2,
+      "destinationSlug": "kandy",
+      "venueName": "Pallekele International Cricket Stadium",
+      "venueAddress": "Pallekele, near Kandy",
+      "mapQuery": "Pallekele International Cricket Stadium, Kandy, Sri Lanka",
+      "summary": "Three women's T20 internationals in the hills near Kandy, on 1, 3 and 5 February 2027.",
+      "description": "England Women tour Sri Lanka for three T20 internationals at Pallekele, near Kandy, before the ICC Women's Champions Trophy in India. Match days are 1, 3 and 5 February 2027 as announced by the England and Wales Cricket Board. Kick-off times differ between listings, so check the organiser.",
+      "organizerName": "Sri Lanka Cricket",
+      "organizerType": "SPORTS_BODY",
+      "organizerUrl": "https://www.srilankacricket.lk/",
+      "tags": [
+        "cricket",
+        "womens-cricket",
+        "t20",
+        "kandy"
+      ],
+      "free": null,
+      "priceNote": "Ticket arrangements not published when this was written; check the organiser.",
+      "status": "PUBLISHED",
+      "occurrences": [
+        {
+          "year": 2027,
+          "startDate": "2027-02-01",
+          "endDate": "2027-02-05",
+          "dateStatus": "CONFIRMED",
+          "statusSourceUrl": "https://www.ecb.co.uk/news/4596552/england-womens-tour-to-sri-lanka-fixtures-announced",
+          "notes": "Matches on 1, 3 and 5 February. Start time varies between sources (about 10:00-10:30 Sri Lanka time), so none is shown."
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.ecb.co.uk/news/4596552/england-womens-tour-to-sri-lanka-fixtures-announced",
+          "label": "England and Wales Cricket Board: fixtures announced (21 Oct 2026)",
+          "kind": "PRIMARY"
+        },
+        {
+          "url": "https://www.icc-cricket.com/news/sri-lanka-to-host-england-for-white-ball-series-in-2027",
+          "label": "ICC: Sri Lanka to host England for white-ball series (21 Oct 2026)",
+          "kind": "PRIMARY"
+        }
+      ],
+      "needsVerification": [
+        "match start times",
+        "ticket arrangements",
+        "confirm on srilankacricket.lk"
+      ],
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "slug": "england-women-in-sri-lanka-odis-dambulla-2027",
+      "name": "Sri Lanka Women v England Women, ODIs (Dambulla)",
+      "type": "SPORT",
+      "tradition": "SECULAR",
+      "recurrenceType": "ONE_OFF",
+      "typicalStartMonth": 3,
+      "typicalEndMonth": 3,
+      "destinationSlug": "sigiriya",
+      "venueName": "Rangiri Dambulla International Stadium",
+      "venueAddress": "Dambulla",
+      "mapQuery": "Rangiri Dambulla International Stadium, Dambulla, Sri Lanka",
+      "summary": "Three women's one-day internationals at Dambulla, near Sigiriya, on 4, 6 and 8 March 2027.",
+      "description": "The ODI part of the England Women tour is at Dambulla, close to Sigiriya and the Dambulla cave temple, on 4, 6 and 8 March 2027 as announced by the England and Wales Cricket Board. Check the organiser for kick-off times and tickets.",
+      "organizerName": "Sri Lanka Cricket",
+      "organizerType": "SPORTS_BODY",
+      "organizerUrl": "https://www.srilankacricket.lk/",
+      "tags": [
+        "cricket",
+        "womens-cricket",
+        "odi",
+        "cultural-triangle"
+      ],
+      "free": null,
+      "priceNote": "Ticket arrangements not published when this was written; check the organiser.",
+      "status": "PUBLISHED",
+      "occurrences": [
+        {
+          "year": 2027,
+          "startDate": "2027-03-04",
+          "endDate": "2027-03-08",
+          "dateStatus": "CONFIRMED",
+          "statusSourceUrl": "https://www.ecb.co.uk/news/4596552/england-womens-tour-to-sri-lanka-fixtures-announced",
+          "notes": "Matches on 4, 6 and 8 March. Start time varies between sources, so none is shown."
+        }
+      ],
+      "sources": [
+        {
+          "url": "https://www.ecb.co.uk/news/4596552/england-womens-tour-to-sri-lanka-fixtures-announced",
+          "label": "England and Wales Cricket Board: fixtures announced (21 Oct 2026)",
+          "kind": "PRIMARY"
+        },
+        {
+          "url": "https://www.icc-cricket.com/news/sri-lanka-to-host-england-for-white-ball-series-in-2027",
+          "label": "ICC: Sri Lanka to host England for white-ball series (21 Oct 2026)",
+          "kind": "PRIMARY"
+        }
+      ],
+      "needsVerification": [
+        "match start times",
+        "ticket arrangements",
+        "destination: Dambulla is listed under sigiriya; add a dambulla destination if wanted"
+      ],
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "slug": "whale-watching-season-mirissa",
+      "name": "Whale watching season, Mirissa",
+      "type": "SEASONAL",
+      "tradition": "SECULAR",
+      "recurrenceType": "TYPICAL_MONTH",
+      "typicalStartMonth": 11,
+      "typicalEndMonth": 4,
+      "destinationSlug": "mirissa",
+      "venueName": "Mirissa harbour",
+      "mapQuery": "Mirissa Harbour, Sri Lanka",
+      "summary": "Boat trips from Mirissa usually run from about November to April.",
+      "description": "Placeholder for the Mirissa whale season window. Copy the description, sources and safe-operator guidance from the existing activity `mirissa-whale-watching`. Sightings are never guaranteed.",
+      "tags": [
+        "wildlife",
+        "boat-trip",
+        "seasonal"
+      ],
+      "free": false,
+      "status": "DRAFT",
+      "linkedActivitySlugs": [
+        "mirissa-whale-watching"
+      ],
+      "occurrences": [
+        {
+          "year": 2027,
+          "startDate": null,
+          "endDate": null,
+          "dateStatus": "EXPECTED",
+          "notes": "Typical season only, not a scheduled event."
+        }
+      ],
+      "sources": [],
+      "needsVerification": [
+        "decide whether season windows belong in Events (see open question)",
+        "copy sources from the activity record"
+      ],
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    },
+    {
+      "slug": "whale-watching-season-trincomalee",
+      "name": "Whale watching season, Trincomalee",
+      "type": "SEASONAL",
+      "tradition": "SECULAR",
+      "recurrenceType": "TYPICAL_MONTH",
+      "typicalStartMonth": 5,
+      "typicalEndMonth": 9,
+      "destinationSlug": "trincomalee",
+      "venueName": "Trincomalee harbour",
+      "mapQuery": "Trincomalee Harbour, Sri Lanka",
+      "summary": "Boat trips from Trincomalee usually run from about May to September.",
+      "description": "Placeholder for the Trincomalee whale season window. Copy the description, sources and safe-operator guidance from the existing activity `trincomalee-whale-watching`. Sightings are never guaranteed.",
+      "tags": [
+        "wildlife",
+        "boat-trip",
+        "seasonal"
+      ],
+      "free": false,
+      "status": "DRAFT",
+      "linkedActivitySlugs": [
+        "trincomalee-whale-watching"
+      ],
+      "occurrences": [
+        {
+          "year": 2027,
+          "startDate": null,
+          "endDate": null,
+          "dateStatus": "EXPECTED",
+          "notes": "Typical season only, not a scheduled event."
+        }
+      ],
+      "sources": [],
+      "needsVerification": [
+        "decide whether season windows belong in Events",
+        "copy sources from the activity record"
+      ],
+      "venueLat": null,
+      "venueLng": null,
+      "heroImageUrl": null
+    }
+  ]
+}

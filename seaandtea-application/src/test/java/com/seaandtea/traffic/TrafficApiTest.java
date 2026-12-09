@@ -105,6 +105,8 @@ class TrafficApiTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("x-vercel-ip-country", "LK")
                         .header("x-vercel-ip-city", "Colombo%20Fort")
+                        .header("x-vercel-forwarded-for", "203.0.113.10")
+                        .header("x-forwarded-for", "198.51.100.20, 10.0.0.1")
                         .content("{\"visitorKey\":\"" + visitor + "\",\"path\":\"/tour/" + tourId + "\",\"pageType\":\"TOUR\",\"pageId\":" + tourId + "}"))
                 .andExpect(status().isNoContent());
 
@@ -130,6 +132,8 @@ class TrafficApiTest {
                 .andExpect(jsonPath("$.activeVisitors").value(org.hamcrest.Matchers.greaterThanOrEqualTo(1)))
                 .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].country").value(org.hamcrest.Matchers.hasItem("LK")))
                 .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].city").value(org.hamcrest.Matchers.hasItem("Colombo Fort")))
+                .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].ip").value(org.hamcrest.Matchers.hasItem("203.0.113.10")))
+                .andExpect(jsonPath("$.ips[?(@.ip == '203.0.113.10')].country").value(org.hamcrest.Matchers.hasItem("LK")))
                 .andExpect(jsonPath("$.visitors[?(@.pageId == " + tourId + ")].title").value(org.hamcrest.Matchers.hasItem(title)));
 
         String articleTitle = articles.findById(articleId).orElseThrow().getTitle();

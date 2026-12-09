@@ -11,6 +11,7 @@ public class TrafficLiveResponse {
     long activeVisitors;
     List<Visitor> visitors;
     List<CountryCount> countries;
+    List<IpCount> ips;
 
     @Value
     @Builder
@@ -21,7 +22,17 @@ public class TrafficLiveResponse {
         String title;
         String country;
         String city;
+        String ip;
         String lastSeen;
+    }
+
+    @Value
+    @Builder
+    public static class IpCount {
+        String ip;
+        long visitors;
+        String country;
+        String city;
     }
 
     @Value

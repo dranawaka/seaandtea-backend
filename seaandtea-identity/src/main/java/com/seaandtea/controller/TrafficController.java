@@ -38,7 +38,12 @@ public class TrafficController {
         trafficService.recordPresence(
                 body,
                 request.getHeader("x-vercel-ip-country"),
-                request.getHeader("x-vercel-ip-city"));
+                request.getHeader("x-vercel-ip-city"),
+                TrafficService.clientIp(
+                        request.getHeader("x-vercel-forwarded-for"),
+                        request.getHeader("x-real-ip"),
+                        request.getHeader("x-forwarded-for"),
+                        request.getRemoteAddr()));
         return ResponseEntity.noContent().build();
     }
 }

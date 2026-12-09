@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.23.xsd">
+
+    <changeSet id="020-traffic-presence-ip" author="seaandtea">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="traffic_presence"/>
+            <not>
+                <columnExists tableName="traffic_presence" columnName="ip_address"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="traffic_presence">
+            <column name="ip_address" type="VARCHAR(45)"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

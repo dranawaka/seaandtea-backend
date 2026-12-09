@@ -19,8 +19,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.URLDecoder;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
+import java.util.regex.Pattern;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -39,6 +43,9 @@ import java.util.stream.Collectors;
 public class TrafficService {
 
     static final String UNKNOWN = "Unknown";
+
+    private static final Pattern IPV4 = Pattern.compile(
+            "^(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]\\d|\\d)){3}$");
 
     private final PageViewDailyRepository pageViews;
     private final TrafficPresenceRepository presence;
@@ -66,7 +73,7 @@ public class TrafficService {
     }
 
     @Transactional
-    public void recordPresence(TrafficPresenceRequest request, String countryHeader, String cityHeader) {
+    public void recordPresence(TrafficPresenceRequest request, String countryHeader, String cityHeader, String ipAddress) {
         String visitorKey = requireVisitorKey(request.getVisitorKey());
         String path = cleanPath(request.getPath());
         PageTarget target = optionalPage(request.getPageType(), request.getPageId());
@@ -77,6 +84,7 @@ public class TrafficService {
         row.setPageId(target == null ? null : target.id());
         row.setCountryCode(blankToNull(countryCode(countryHeader)));
         row.setCity(blankToNull(city(cityHeader)));
+        row.setIpAddress(blankToNull(ipAddress));
         row.setLastSeen(LocalDateTime.now());
         presence.save(row);
     }
@@ -103,16 +111,28 @@ public class TrafficService {
 
         List<TrafficLiveResponse.Visitor> visitors = new ArrayList<>();
         Map<String, Long> byCountry = new LinkedHashMap<>();
+        Map<String, IpTally> byIp = new LinkedHashMap<>();
         for (TrafficPresence row : rows) {
             String country = countryLabel(row.getCountryCode());
+            String cityName = row.getCity() == null ? "" : row.getCity();
+            String ip = row.getIpAddress() == null ? "" : row.getIpAddress();
             byCountry.merge(country, 1L, Long::sum);
+            if (!ip.isBlank()) {
+                IpTally tally = byIp.computeIfAbsent(ip, key -> new IpTally());
+                if (tally.visitors == 0) {
+                    tally.country = country;
+                    tally.city = cityName;
+                }
+                tally.visitors++;
+            }
             visitors.add(TrafficLiveResponse.Visitor.builder()
                     .path(row.getPath())
                     .pageType(row.getPageType())
                     .pageId(row.getPageId())
                     .title(titleFor(row.getPageType(), row.getPageId(), row.getPath(), tourTitles, guideNames, articleTitles))
                     .country(country)
-                    .city(row.getCity() == null ? "" : row.getCity())
+                    .city(cityName)
+                    .ip(ip)
                     .lastSeen(row.getLastSeen().atZone(ZoneId.systemDefault()).toOffsetDateTime().toString())
                     .build());
         }
@@ -126,10 +146,22 @@ public class TrafficService {
                         .thenComparing(TrafficLiveResponse.CountryCount::getCountry))
                 .toList();
 
+        List<TrafficLiveResponse.IpCount> ips = byIp.entrySet().stream()
+                .map(entry -> TrafficLiveResponse.IpCount.builder()
+                        .ip(entry.getKey())
+                        .visitors(entry.getValue().visitors)
+                        .country(entry.getValue().country)
+                        .city(entry.getValue().city)
+                        .build())
+                .sorted(Comparator.comparingLong(TrafficLiveResponse.IpCount::getVisitors).reversed()
+                        .thenComparing(TrafficLiveResponse.IpCount::getIp))
+                .toList();
+
         return TrafficLiveResponse.builder()
                 .activeVisitors(visitors.size())
                 .visitors(visitors)
                 .countries(countries)
+                .ips(ips)
                 .build();
     }
 
@@ -369,6 +401,93 @@ public class TrafficService {
         return code == null || code.isBlank() ? UNKNOWN : code;
     }
 
+    public static String clientIp(String vercelForwardedFor, String realIp, String forwardedFor, String remoteAddr) {
+        for (String candidate : new String[] {
+                firstHop(vercelForwardedFor),
+                firstHop(realIp),
+                firstHop(forwardedFor),
+                firstHop(remoteAddr)
+        }) {
+            String ip = sanitizeIp(candidate);
+            if (ip != null) {
+                return ip;
+            }
+        }
+        return null;
+    }
+
+    static String sanitizeIp(String raw) {
+        if (raw == null) {
+            return null;
+        }
+        String value = raw.trim();
+        if (value.isEmpty() || "unknown".equalsIgnoreCase(value)) {
+            return null;
+        }
+        if (value.charAt(0) == '[') {
+            int end = value.indexOf(']');
+            if (end <= 1) {
+                return null;
+            }
+            value = value.substring(1, end);
+        } else {
+            int colon = value.indexOf(':');
+            int lastColon = value.lastIndexOf(':');
+            if (colon > 0 && colon == lastColon && value.indexOf('.') > 0) {
+                String port = value.substring(colon + 1);
+                if (!port.isEmpty() && port.chars().allMatch(Character::isDigit)) {
+                    value = value.substring(0, colon);
+                }
+            }
+        }
+        int zone = value.indexOf('%');
+        if (zone >= 0) {
+            value = value.substring(0, zone);
+        }
+        value = value.trim();
+        if (value.isEmpty() || value.length() > 45 || !looksLikeIp(value)) {
+            return null;
+        }
+        try {
+            InetAddress address = InetAddress.getByName(value);
+            if (address instanceof Inet4Address) {
+                return address.getHostAddress();
+            }
+            String host = address.getHostAddress();
+            int zoneId = host.indexOf('%');
+            if (zoneId >= 0) {
+                host = host.substring(0, zoneId);
+            }
+            return host.toLowerCase(Locale.ROOT);
+        } catch (UnknownHostException ex) {
+            return null;
+        }
+    }
+
+    private static String firstHop(String value) {
+        if (value == null) {
+            return null;
+        }
+        int comma = value.indexOf(',');
+        return (comma >= 0 ? value.substring(0, comma) : value).trim();
+    }
+
+    private static boolean looksLikeIp(String value) {
+        if (IPV4.matcher(value).matches()) {
+            return true;
+        }
+        int colons = 0;
+        for (int i = 0; i < value.length(); i++) {
+            char character = value.charAt(i);
+            if (character == ':') {
+                colons++;
+            } else if (character != '.' && Character.digit(character, 16) < 0) {
+                return false;
+            }
+        }
+        return colons >= 2 && colons <= 7;
+    }
+
     static String city(String header) {
         if (header == null || header.isBlank()) {
             return "";
@@ -465,5 +584,11 @@ public class TrafficService {
     }
 
     private record PageTarget(String type, Long id) {
+    }
+
+    private static final class IpTally {
+        private long visitors;
+        private String country = "";
+        private String city = "";
     }
 }

@@ -125,16 +125,12 @@ public class EnquiryAdminService {
 
     @Transactional(readOnly = true)
     public List<Map<String, Object>> reports() {
+        List<ConversationReport> all = new ArrayList<>(reports.findAll());
+        all.sort(Comparator.comparing(ConversationReport::getCreatedAt, Comparator.nullsLast(Comparator.reverseOrder()))
+                .thenComparing(ConversationReport::getId, Comparator.nullsLast(Comparator.reverseOrder())));
         List<Map<String, Object>> rows = new ArrayList<>();
-        for (ConversationReport report : reports.findAll()) {
-            Map<String, Object> row = new LinkedHashMap<>();
-            row.put("id", report.getId());
-            row.put("type", report.getType().name());
-            row.put("status", report.getStatus().name());
-            row.put("conversationId", report.getConversationId());
-            row.put("createdAt", report.getCreatedAt());
-            row.put("excerpts", excerpts.findByReportIdOrderByIdAsc(report.getId()).size());
-            rows.add(row);
+        for (ConversationReport report : all) {
+            rows.add(reportSummary(report));
         }
         return rows;
     }
@@ -142,11 +138,7 @@ public class EnquiryAdminService {
     @Transactional(readOnly = true)
     public Map<String, Object> report(Long id) {
         ConversationReport report = reports.findById(id).orElseThrow(() -> new ResourceNotFoundException("Report", id));
-        Map<String, Object> body = new LinkedHashMap<>();
-        body.put("id", report.getId());
-        body.put("type", report.getType().name());
-        body.put("status", report.getStatus().name());
-        body.put("description", report.getDescription());
+        Map<String, Object> body = reportSummary(report);
         body.put("excerpts", excerpts.findByReportIdOrderByIdAsc(id).stream().map(excerpt -> {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("messageId", excerpt.getMessageId());
@@ -154,6 +146,22 @@ public class EnquiryAdminService {
             return row;
         }).toList());
         return body;
+    }
+
+    private Map<String, Object> reportSummary(ConversationReport report) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", report.getId());
+        row.put("type", report.getType() == null ? "OTHER" : report.getType().name());
+        row.put("status", report.getStatus() == null ? ReportStatus.OPEN.name() : report.getStatus().name());
+        row.put("conversationId", report.getConversationId());
+        row.put("bookingId", report.getBookingId());
+        row.put("description", report.getDescription());
+        row.put("reporterName", report.getReportedBy() == null ? null : personName(users.findById(report.getReportedBy()).orElse(null)));
+        row.put("createdAt", report.getCreatedAt());
+        row.put("updatedAt", report.getUpdatedAt());
+        row.put("resolutionNote", report.getResolutionNote());
+        row.put("excerpts", excerpts.findByReportIdOrderByIdAsc(report.getId()).size());
+        return row;
     }
 
     @Transactional

@@ -25,4 +25,5 @@
     <include file="017-article-author.xml" relativeToChangelogFile="true"/>
     <include file="018-agency-review.xml" relativeToChangelogFile="true"/>
     <include file="019-contact-messages.xml" relativeToChangelogFile="true"/>
+    <include file="020-traffic-ip.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
