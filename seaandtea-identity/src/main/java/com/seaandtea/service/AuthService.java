@@ -19,6 +19,7 @@ import java.time.LocalDateTime;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.Base64;
+import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -43,8 +44,8 @@ public class AuthService {
                 .lastName(request.getLastName())
                 .phone(request.getPhone())
                 .dateOfBirth(request.getDateOfBirth())
-                .nationality(request.getNationality())
-                .role(User.UserRole.USER)
+                .nationality(firstText(request.getNationality(), request.getLocation()))
+                .role(roleFor(request.getUserType()))
                 .build();
         
         User savedUser = userRepository.save(user);
@@ -130,6 +131,27 @@ public class AuthService {
         if (user.getIsActive() == null) {
             user.setIsActive(true);
         }
+    }
+
+    private static User.UserRole roleFor(String userType) {
+        if (userType == null) {
+            return User.UserRole.USER;
+        }
+        String type = userType.trim().toLowerCase(Locale.ROOT);
+        if ("guide".equals(type) || "agency".equals(type)) {
+            return User.UserRole.GUIDE;
+        }
+        return User.UserRole.USER;
+    }
+
+    private static String firstText(String primary, String fallback) {
+        if (primary != null && !primary.isBlank()) {
+            return primary.trim();
+        }
+        if (fallback != null && !fallback.isBlank()) {
+            return fallback.trim();
+        }
+        return null;
     }
 
     private static String randomPassword() {

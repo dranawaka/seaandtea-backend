@@ -6,6 +6,7 @@ import com.seaandtea.entity.User;
 import com.seaandtea.repository.UserRepository;
 import com.seaandtea.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -67,14 +68,20 @@ public class UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new RuntimeException("User not found"));
         
+        if (request.getRole() == null || request.getRole().isBlank()) {
+            throw new RuntimeException("Invalid role");
+        }
+        User.UserRole newRole;
         try {
-            User.UserRole newRole = User.UserRole.valueOf(request.getRole().toUpperCase());
-            user.setRole(newRole);
-            User savedUser = userRepository.save(user);
-            return mapToUserDto(savedUser);
+            newRole = User.UserRole.valueOf(request.getRole().trim().toUpperCase());
         } catch (IllegalArgumentException e) {
             throw new RuntimeException("Invalid role: " + request.getRole());
         }
+        if (newRole != User.UserRole.GUIDE || user.getRole() == User.UserRole.ADMIN) {
+            throw new AccessDeniedException("You cannot change this account to that role");
+        }
+        user.setRole(User.UserRole.GUIDE);
+        return mapToUserDto(userRepository.save(user));
     }
     
     public UserDto updateProfilePicture(Long userId, String profilePictureUrl) {

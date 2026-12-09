@@ -48,8 +48,9 @@ public class AgencyDeskService {
 
     @Transactional
     public Agency create(User user, String name, String slug, String kind) {
+        ensureGuide(user);
         if (user.getRole() != User.UserRole.GUIDE && user.getRole() != User.UserRole.ADMIN) {
-            throw new AccessDeniedException("You cannot do that");
+            throw new AccessDeniedException("Create a guide or agency account before opening an agency");
         }
         if (access.activeMembership(user).isPresent()) {
             throw new ConflictException("You already belong to an agency");
@@ -166,13 +167,7 @@ public class AgencyDeskService {
         if (user.getEmail() == null || !user.getEmail().equalsIgnoreCase(invite.getEmail())) {
             throw new AccessDeniedException("Sign in with the email this invitation was sent to");
         }
-        if (user.getRole() == User.UserRole.USER) {
-            user.setRole(User.UserRole.GUIDE);
-            users.save(user);
-            if (guides.findByUserId(user.getId()).isEmpty()) {
-                guides.save(Guide.builder().user(user).verificationStatus(Guide.VerificationStatus.PENDING).bio("").build());
-            }
-        }
+        ensureGuide(user);
         access.activeMembership(user).ifPresent(current -> {
             if (!confirmLeave) {
                 throw new ConflictException("Leave " + current.getAgency().getName() + " and join " + invite.getAgency().getName());
@@ -541,6 +536,22 @@ public class AgencyDeskService {
                 .subjectId(subjectId)
                 .agencyId(agencyId)
                 .build());
+    }
+
+    private void ensureGuide(User user) {
+        if (user.getRole() != User.UserRole.USER) {
+            return;
+        }
+        user.setRole(User.UserRole.GUIDE);
+        users.save(user);
+        if (guides.findByUserId(user.getId()).isEmpty()) {
+            guides.save(Guide.builder()
+                    .user(user)
+                    .bio("")
+                    .isAvailable(true)
+                    .verificationStatus(Guide.VerificationStatus.PENDING)
+                    .build());
+        }
     }
 
     private static String normalizeSlug(String slug) {

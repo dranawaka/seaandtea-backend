@@ -12,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
@@ -26,7 +25,10 @@ public class ContactMessageService {
 
     @Transactional
     public ContactMessageResponse submit(ContactMessageRequest request) {
-        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String name = ContactPlainText.name(request.getName());
+        String email = ContactPlainText.email(request.getEmail());
+        String subject = ContactPlainText.subject(request.getSubject());
+        String body = ContactPlainText.body(request.getMessage());
         LocalDateTime since = LocalDateTime.now().minusHours(1);
         if (repository.countByEmailAndCreatedAtAfter(email, since) >= HOURLY_LIMIT) {
             throw new CodedException(
@@ -36,10 +38,10 @@ public class ContactMessageService {
         }
 
         ContactMessage message = repository.save(ContactMessage.builder()
-                .name(request.getName().trim())
+                .name(name)
                 .email(email)
-                .subject(request.getSubject().trim())
-                .message(request.getMessage().trim())
+                .subject(subject)
+                .message(body)
                 .emailed(false)
                 .build());
 

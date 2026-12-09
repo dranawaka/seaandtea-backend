@@ -72,6 +72,18 @@ class ContactMessageServiceTest {
     }
 
     @Test
+    void rejectsAMessageThatContainsAScript() {
+        ContactMessageRequest script = request();
+        script.setMessage("<script>alert(1)</script>");
+
+        CodedException error = assertThrows(CodedException.class, () -> service.submit(script));
+
+        assertEquals(400, error.getStatus());
+        assertEquals("INVALID_INPUT", error.getCode());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
     void rejectsABurstFromTheSameAddress() {
         when(repository.countByEmailAndCreatedAtAfter(any(), any())).thenReturn(5L);
 

@@ -2,6 +2,7 @@ package com.seaandtea.contact;
 
 import com.seaandtea.entity.ContactMessage;
 import com.seaandtea.service.ContactMailer;
+import com.seaandtea.service.ContactPlainText;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
@@ -29,6 +30,10 @@ public class SmtpContactMailer implements ContactMailer {
     public boolean send(ContactMessage message) {
         if (fromAddress.isBlank()) {
             log.warn("MAIL_USERNAME is not set, so contact message {} was not emailed", message.getId());
+            return false;
+        }
+        if (!ContactPlainText.headerSafe(message.getEmail()) || !ContactPlainText.headerSafe(message.getSubject())) {
+            log.warn("Contact message {} was not emailed because the subject or reply address was unsafe", message.getId());
             return false;
         }
         SimpleMailMessage mail = new SimpleMailMessage();

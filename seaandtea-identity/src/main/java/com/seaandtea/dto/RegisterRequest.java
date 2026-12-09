@@ -30,12 +30,29 @@ public class RegisterRequest {
     @Size(min = 2, max = 100, message = "Last name must be between 2 and 100 characters")
     private String lastName;
     
-    @Pattern(regexp = "^\\+?[1-9]\\d{1,14}$", message = "Invalid phone number format")
+    @Pattern(regexp = "^\\+?\\d{7,15}$", message = "Enter a phone number with 7 to 15 digits")
     private String phone;
     
     @Past(message = "Date of birth must be in the past")
     private LocalDate dateOfBirth;
     
     private String nationality;
+
+    private String location;
+
+    @Pattern(regexp = "traveler|guide|agency", flags = Pattern.Flag.CASE_INSENSITIVE,
+            message = "Choose traveler, guide, or agency")
+    private String userType;
+
+    public void setPhone(String phone) {
+        if (phone == null || phone.isBlank()) {
+            this.phone = null;
+            return;
+        }
+        String trimmed = phone.trim();
+        boolean international = trimmed.startsWith("+");
+        String digits = trimmed.replaceAll("\\D", "");
+        this.phone = digits.isEmpty() ? trimmed : (international ? "+" + digits : digits);
+    }
 }
 

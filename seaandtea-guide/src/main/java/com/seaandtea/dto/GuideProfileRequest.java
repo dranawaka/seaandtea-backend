@@ -24,7 +24,6 @@ public class GuideProfileRequest {
     @Digits(integer = 5, fraction = 2, message = "Hourly rate must have up to 5 digits and 2 decimal places")
     private BigDecimal hourlyRate;
     
-    @NotNull(message = "Daily rate is required")
     @DecimalMin(value = "0.01", message = "Daily rate must be greater than 0")
     @Digits(integer = 5, fraction = 2, message = "Daily rate must have up to 5 digits and 2 decimal places")
     private BigDecimal dailyRate;
