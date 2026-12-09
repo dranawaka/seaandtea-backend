@@ -50,6 +50,8 @@ public class NewsPostService {
                 .excerpt(normalizeExcerpt(request.getExcerpt()))
                 .coverImageUrl(cover)
                 .author(author)
+                .authorName(normalizeAuthorName(request.getAuthorName()))
+                .authorImageUrl(normalizeHttpUrl(request.getAuthorImageUrl(), "Author image"))
                 .isPublished(request.getIsPublished() != null ? request.getIsPublished() : true)
                 .build();
         post = newsPostRepository.save(post);
@@ -72,6 +74,12 @@ public class NewsPostService {
         }
         if (request.getCoverImageUrl() != null) {
             post.setCoverImageUrl(normalizeCover(request.getCoverImageUrl()));
+        }
+        if (request.getAuthorName() != null) {
+            post.setAuthorName(normalizeAuthorName(request.getAuthorName()));
+        }
+        if (request.getAuthorImageUrl() != null) {
+            post.setAuthorImageUrl(normalizeHttpUrl(request.getAuthorImageUrl(), "Author image"));
         }
         if (request.getIsPublished() != null) {
             post.setIsPublished(request.getIsPublished());
@@ -184,6 +192,13 @@ public class NewsPostService {
         return author.getFirstName() + " " + author.getLastName();
     }
 
+    private String publicAuthorName(NewsPost post) {
+        if (post.getAuthorName() != null && !post.getAuthorName().isBlank()) {
+            return post.getAuthorName();
+        }
+        return authorDisplayName(post.getAuthor());
+    }
+
     private String sanitizeBody(String raw) {
         String body = ArticleHtmlSanitizer.sanitize(raw);
         if (!ArticleHtmlSanitizer.hasContent(body)) {
@@ -201,13 +216,23 @@ public class NewsPostService {
         return trimmed.isEmpty() ? null : trimmed;
     }
 
+    private String normalizeAuthorName(String name) {
+        if (name == null) return null;
+        String trimmed = name.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
     private String normalizeCover(String cover) {
-        if (cover == null) return null;
-        String trimmed = cover.trim();
+        return normalizeHttpUrl(cover, "Cover image");
+    }
+
+    private String normalizeHttpUrl(String url, String label) {
+        if (url == null) return null;
+        String trimmed = url.trim();
         if (trimmed.isEmpty()) return null;
         String lower = trimmed.toLowerCase();
         if (!lower.startsWith("http://") && !lower.startsWith("https://")) {
-            throw new IllegalArgumentException("Cover image must be an http or https URL");
+            throw new IllegalArgumentException(label + " must be an http or https URL");
         }
         return trimmed;
     }
@@ -240,7 +265,9 @@ public class NewsPostService {
                 .excerpt(post.getExcerpt())
                 .coverImageUrl(post.getCoverImageUrl())
                 .authorId(post.getAuthor().getId())
-                .authorDisplayName(authorDisplayName(post.getAuthor()))
+                .authorName(post.getAuthorName())
+                .authorImageUrl(post.getAuthorImageUrl())
+                .authorDisplayName(publicAuthorName(post))
                 .isPublished(Boolean.TRUE.equals(post.getIsPublished()))
                 .createdAt(post.getCreatedAt())
                 .likeCount(likeCount)
@@ -260,7 +287,9 @@ public class NewsPostService {
                 .excerpt(post.getExcerpt())
                 .coverImageUrl(post.getCoverImageUrl())
                 .authorId(post.getAuthor().getId())
-                .authorDisplayName(authorDisplayName(post.getAuthor()))
+                .authorName(post.getAuthorName())
+                .authorImageUrl(post.getAuthorImageUrl())
+                .authorDisplayName(publicAuthorName(post))
                 .isPublished(Boolean.TRUE.equals(post.getIsPublished()))
                 .createdAt(post.getCreatedAt())
                 .updatedAt(post.getUpdatedAt())

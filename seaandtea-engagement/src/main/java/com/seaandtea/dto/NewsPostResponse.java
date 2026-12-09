@@ -20,6 +20,8 @@ public class NewsPostResponse {
     private String excerpt;
     private String coverImageUrl;
     private Long authorId;
+    private String authorName;
+    private String authorImageUrl;
     private String authorDisplayName;
     private Boolean isPublished;
     private LocalDateTime createdAt;

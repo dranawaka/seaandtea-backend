@@ -40,6 +40,12 @@ public class NewsPost {
     @JoinColumn(name = "author_id", nullable = false)
     private User author;
 
+    @Column(name = "author_name", length = 200)
+    private String authorName;
+
+    @Column(name = "author_image_url", length = 1000)
+    private String authorImageUrl;
+
     @Column(name = "is_published")
     @Builder.Default
     private Boolean isPublished = true;
