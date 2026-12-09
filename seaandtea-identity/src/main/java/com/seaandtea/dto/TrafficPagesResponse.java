@@ -14,6 +14,14 @@ public class TrafficPagesResponse {
     long articleViews;
     long tourViews;
     long guideViews;
+    List<Long> homeSeries;
+    List<Long> articleSeries;
+    List<Long> tourSeries;
+    List<Long> guideSeries;
+    Long previousHomeViews;
+    Long previousArticleViews;
+    Long previousTourViews;
+    Long previousGuideViews;
     List<PageViews> articles;
     List<PageViews> tours;
     List<PageViews> guides;
@@ -25,6 +33,7 @@ public class TrafficPagesResponse {
         String title;
         long views;
         List<CountryViews> countries;
+        List<Long> series;
     }
 
     @Value

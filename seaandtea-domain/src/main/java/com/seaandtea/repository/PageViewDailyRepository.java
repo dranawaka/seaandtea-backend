@@ -16,6 +16,8 @@ public interface PageViewDailyRepository extends JpaRepository<PageViewDaily, Lo
 
     List<PageViewDaily> findByViewDateGreaterThanEqual(LocalDate start);
 
+    List<PageViewDaily> findByViewDateGreaterThanEqualAndViewDateLessThan(LocalDate start, LocalDate end);
+
     @Query("SELECT COALESCE(SUM(p.viewCount), 0) FROM PageViewDaily p WHERE p.pageType = :pageType AND p.pageId = :pageId")
     long sumByPageTypeAndPageId(@Param("pageType") String pageType, @Param("pageId") Long pageId);
 }

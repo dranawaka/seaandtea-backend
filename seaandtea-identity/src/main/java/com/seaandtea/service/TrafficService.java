@@ -24,6 +24,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -135,9 +136,26 @@ public class TrafficService {
     @Transactional(readOnly = true)
     public TrafficPagesResponse pages(String range) {
         String normalized = normalizeRange(range);
-        List<PageViewDaily> rows = "all".equals(normalized)
+        boolean all = "all".equals(normalized);
+        LocalDate today = LocalDate.now();
+        LocalDate windowStart = "30d".equals(normalized) ? today.minusDays(29) : today.minusDays(6);
+        int buckets = "30d".equals(normalized) ? 30 : 7;
+        List<PageViewDaily> rows = all
                 ? pageViews.findAll()
-                : pageViews.findByViewDateGreaterThanEqual(startDate(normalized));
+                : pageViews.findByViewDateGreaterThanEqual(windowStart);
+        if (all) {
+            LocalDate earliest = rows.stream()
+                    .map(PageViewDaily::getViewDate)
+                    .filter(date -> date != null)
+                    .min(Comparator.naturalOrder())
+                    .orElse(today);
+            long span = Math.max(1, ChronoUnit.DAYS.between(earliest, today) + 1);
+            buckets = (int) Math.min(14, span);
+            windowStart = earliest;
+        }
+        List<PageViewDaily> previousRows = all
+                ? List.of()
+                : pageViews.findByViewDateGreaterThanEqualAndViewDateLessThan(windowStart.minusDays(buckets), windowStart);
 
         Map<Long, List<PageViewDaily>> homeRows = new LinkedHashMap<>();
         Map<Long, List<PageViewDaily>> articleRows = new LinkedHashMap<>();
@@ -166,7 +184,7 @@ public class TrafficService {
         Map<Long, String> tourTitles = tourTitles(tourRows.keySet());
         Map<Long, String> guideNames = guideNames(guideRows.keySet());
         Map<Long, String> articleTitles = articleTitles(articleRows.keySet());
-        List<TrafficPagesResponse.PageViews> homePages = pageList(homeRows, Map.of(1L, "Home"), "Home");
+        List<TrafficPagesResponse.PageViews> homePages = pageList(homeRows, Map.of(1L, "Home"), "Home", windowStart, today, buckets);
 
         return TrafficPagesResponse.builder()
                 .range(normalized)
@@ -175,14 +193,27 @@ public class TrafficService {
                 .articleViews(articleViews)
                 .tourViews(tourViews)
                 .guideViews(guideViews)
-                .articles(pageList(articleRows, articleTitles, "Article"))
-                .tours(pageList(tourRows, tourTitles, "Tour"))
-                .guides(pageList(guideRows, guideNames, "Guide"))
+                .homeSeries(seriesBuckets(rows, "HOME", windowStart, today, buckets))
+                .articleSeries(seriesBuckets(rows, "ARTICLE", windowStart, today, buckets))
+                .tourSeries(seriesBuckets(rows, "TOUR", windowStart, today, buckets))
+                .guideSeries(seriesBuckets(rows, "GUIDE", windowStart, today, buckets))
+                .previousHomeViews(all ? null : total(previousRows, "HOME"))
+                .previousArticleViews(all ? null : total(previousRows, "ARTICLE"))
+                .previousTourViews(all ? null : total(previousRows, "TOUR"))
+                .previousGuideViews(all ? null : total(previousRows, "GUIDE"))
+                .articles(pageList(articleRows, articleTitles, "Article", windowStart, today, buckets))
+                .tours(pageList(tourRows, tourTitles, "Tour", windowStart, today, buckets))
+                .guides(pageList(guideRows, guideNames, "Guide", windowStart, today, buckets))
                 .build();
     }
 
     private List<TrafficPagesResponse.PageViews> pageList(
-            Map<Long, List<PageViewDaily>> grouped, Map<Long, String> titles, String fallback) {
+            Map<Long, List<PageViewDaily>> grouped,
+            Map<Long, String> titles,
+            String fallback,
+            LocalDate seriesStart,
+            LocalDate seriesEnd,
+            int buckets) {
         return grouped.entrySet().stream()
                 .map(entry -> {
                     long total = entry.getValue().stream().mapToLong(PageViewDaily::getViewCount).sum();
@@ -202,6 +233,7 @@ public class TrafficService {
                             .title(title == null || title.isBlank() ? fallback + " " + entry.getKey() : title)
                             .views(total)
                             .countries(countries)
+                            .series(seriesBuckets(entry.getValue(), null, seriesStart, seriesEnd, buckets))
                             .build();
                 })
                 .sorted(Comparator.comparingLong(TrafficPagesResponse.PageViews::getViews).reversed()
@@ -276,12 +308,40 @@ public class TrafficService {
         return path;
     }
 
-    private static LocalDate startDate(String range) {
-        LocalDate today = LocalDate.now();
-        if ("30d".equals(range)) {
-            return today.minusDays(29);
+    private static List<Long> seriesBuckets(
+            List<PageViewDaily> rows, String pageType, LocalDate start, LocalDate end, int bucketCount) {
+        int size = Math.max(bucketCount, 1);
+        long span = Math.max(1, ChronoUnit.DAYS.between(start, end) + 1);
+        long[] buckets = new long[size];
+        for (PageViewDaily row : rows) {
+            if (pageType != null && !pageType.equals(row.getPageType())) {
+                continue;
+            }
+            LocalDate date = row.getViewDate();
+            if (date == null || date.isBefore(start) || date.isAfter(end)) {
+                continue;
+            }
+            int index = (int) (ChronoUnit.DAYS.between(start, date) * size / span);
+            if (index >= size) {
+                index = size - 1;
+            }
+            if (index < 0) {
+                continue;
+            }
+            buckets[index] += row.getViewCount();
         }
-        return today.minusDays(6);
+        List<Long> series = new ArrayList<>(size);
+        for (long bucket : buckets) {
+            series.add(bucket);
+        }
+        return series;
+    }
+
+    private static long total(List<PageViewDaily> rows, String pageType) {
+        return rows.stream()
+                .filter(row -> pageType.equals(row.getPageType()))
+                .mapToLong(PageViewDaily::getViewCount)
+                .sum();
     }
 
     static String normalizeRange(String range) {

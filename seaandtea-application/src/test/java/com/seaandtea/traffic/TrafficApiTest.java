@@ -119,6 +119,8 @@ class TrafficApiTest {
                         .header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tourViews").value(org.hamcrest.Matchers.greaterThanOrEqualTo(2)))
+                .andExpect(jsonPath("$.tourSeries.length()").value(7))
+                .andExpect(jsonPath("$.previousTourViews").isNumber())
                 .andExpect(jsonPath("$.tours[?(@.pageId == " + tourId + ")].title").value(org.hamcrest.Matchers.hasItem(title)))
                 .andExpect(jsonPath("$.tours[?(@.pageId == " + tourId + ")].countries[0].country").value(org.hamcrest.Matchers.hasItem("LK")));
 
