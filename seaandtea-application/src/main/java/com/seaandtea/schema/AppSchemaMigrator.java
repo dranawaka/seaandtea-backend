@@ -3,6 +3,7 @@ package com.seaandtea.schema;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.InitializingBean;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import javax.sql.DataSource;
@@ -15,9 +16,11 @@ import java.util.List;
 /**
  * Moves application tables from {@code public} into {@link AppSchema} before Liquibase
  * and Hibernate open them. Liquibase is off on the deployed app, so this runs on startup.
+ * Production turns on lazy init, which would otherwise skip a bean nobody injects.
  * The statements are qualified and safe to run more than once.
  */
 @Component("appSchemaMigrator")
+@Lazy(false)
 @RequiredArgsConstructor
 @Slf4j
 public class AppSchemaMigrator implements InitializingBean {
@@ -59,8 +62,9 @@ public class AppSchemaMigrator implements InitializingBean {
             boolean previous = connection.getAutoCommit();
             connection.setAutoCommit(false);
             try (Statement statement = connection.createStatement()) {
-                statement.execute(moveSql(schema));
+                int moved = moveTables(statement, schema);
                 connection.commit();
+                log.info("Application schema {} is ready. Moved {} tables out of public.", schema, moved);
             } catch (SQLException ex) {
                 connection.rollback();
                 throw ex;
@@ -92,48 +96,41 @@ public class AppSchemaMigrator implements InitializingBean {
                         + " IN DATABASE " + quote(database)
                         + " SET search_path TO " + AppSchema.ident(schema) + ", public");
             }
-            log.info("Application schema is {}. Existing public tables were moved there.", schema);
+            log.info("Login role search_path now starts with {}.", schema);
         } catch (SQLException ex) {
             log.warn("Application tables are in {}, but the login role search_path was not updated: {}",
                     schema, ex.getMessage());
         }
     }
 
-    static String moveSql(String schema) {
+    static int moveTables(Statement statement, String schema) throws SQLException {
         String safeSchema = AppSchema.ident(schema);
-        StringBuilder tables = new StringBuilder();
+        statement.execute("CREATE SCHEMA IF NOT EXISTS " + safeSchema);
+        int moved = 0;
         for (String table : TABLES) {
-            String safe = AppSchema.ident(table);
-            if (tables.length() > 0) {
-                tables.append(',');
+            String name = AppSchema.ident(table);
+            boolean inPublic = tableExists(statement, "public", name);
+            boolean inApp = tableExists(statement, safeSchema, name);
+            if (inPublic && inApp) {
+                throw new SQLException("Table " + name + " exists in both public and " + safeSchema);
             }
-            tables.append('\'').append(safe).append('\'');
+            if (inPublic) {
+                // Indexes and identity sequences owned by the table move with it.
+                statement.execute("ALTER TABLE public." + name + " SET SCHEMA " + safeSchema);
+                moved++;
+            }
         }
-        // ALTER TABLE ... SET SCHEMA also moves indexes and identity sequences owned by the table.
-        return "DO $$\n"
-                + "DECLARE\n"
-                + "    app_schema text := '" + safeSchema + "';\n"
-                + "    rel text;\n"
-                + "BEGIN\n"
-                + "    EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I', app_schema);\n"
-                + "    FOREACH rel IN ARRAY ARRAY[" + tables + "]\n"
-                + "    LOOP\n"
-                + "        IF EXISTS (\n"
-                + "            SELECT 1 FROM information_schema.tables t\n"
-                + "            WHERE t.table_schema = 'public' AND t.table_name = rel AND t.table_type = 'BASE TABLE'\n"
-                + "        ) AND EXISTS (\n"
-                + "            SELECT 1 FROM information_schema.tables t\n"
-                + "            WHERE t.table_schema = app_schema AND t.table_name = rel AND t.table_type = 'BASE TABLE'\n"
-                + "        ) THEN\n"
-                + "            RAISE EXCEPTION 'Table % exists in both public and %', rel, app_schema;\n"
-                + "        ELSIF EXISTS (\n"
-                + "            SELECT 1 FROM information_schema.tables t\n"
-                + "            WHERE t.table_schema = 'public' AND t.table_name = rel AND t.table_type = 'BASE TABLE'\n"
-                + "        ) THEN\n"
-                + "            EXECUTE format('ALTER TABLE public.%I SET SCHEMA %I', rel, app_schema);\n"
-                + "        END IF;\n"
-                + "    END LOOP;\n"
-                + "END $$;\n";
+        return moved;
+    }
+
+    private static boolean tableExists(Statement statement, String schema, String table) throws SQLException {
+        String sql = "SELECT 1 FROM pg_catalog.pg_class c "
+                + "JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                + "WHERE n.nspname = '" + schema + "' AND c.relname = '" + table + "' "
+                + "AND c.relkind IN ('r', 'p')";
+        try (ResultSet rows = statement.executeQuery(sql)) {
+            return rows.next();
+        }
     }
 
     private static String quote(String name) {
