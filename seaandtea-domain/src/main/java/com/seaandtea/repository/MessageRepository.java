@@ -36,7 +36,7 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     long countUnreadFromSenderToReceiver(@Param("senderId") Long senderId, @Param("receiverId") Long receiverId);
 
     /** Conversation partners for a user: other user id and last message timestamp. */
-    @Query(value = "SELECT CASE WHEN sender_id = :userId THEN receiver_id ELSE sender_id END AS partner_id, MAX(created_at) AS last_at FROM messages WHERE sender_id = :userId OR receiver_id = :userId GROUP BY partner_id ORDER BY last_at DESC", nativeQuery = true)
+    @Query(value = "SELECT CASE WHEN sender_id = :userId THEN receiver_id ELSE sender_id END AS partner_id, MAX(created_at) AS last_at FROM #{@appSchema.qualified('messages')} WHERE sender_id = :userId OR receiver_id = :userId GROUP BY partner_id ORDER BY last_at DESC", nativeQuery = true)
     List<Object[]> findConversationPartnerIdsAndLastMessageAt(@Param("userId") Long userId);
 
     @Modifying

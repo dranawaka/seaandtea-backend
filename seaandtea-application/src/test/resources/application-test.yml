@@ -1,3 +1,7 @@
+app:
+  db:
+    schema: PUBLIC
+
 spring:
   liquibase:
     enabled: false
@@ -10,6 +14,9 @@ spring:
   jpa:
     hibernate:
       ddl-auto: create-drop
+    properties:
+      hibernate:
+        default_schema: PUBLIC
     show-sql: true
   
   h2:

@@ -18,6 +18,7 @@ import org.springframework.stereotype.Component;
 public class PendingColumnPatch implements ApplicationRunner {
 
     private final JdbcTemplate jdbc;
+    private final AppSchema appSchema;
 
     @Override
     public void run(ApplicationArguments args) {
@@ -29,21 +30,23 @@ public class PendingColumnPatch implements ApplicationRunner {
 
     private void addColumnIfMissing(String table, String column, String definition) {
         Number columns = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM information_schema.columns WHERE lower(table_name) = ? AND lower(column_name) = ?",
+                "SELECT COUNT(*) FROM information_schema.columns WHERE lower(table_schema) = lower(?) AND lower(table_name) = ? AND lower(column_name) = ?",
                 Number.class,
+                appSchema.schema(),
                 table,
                 column);
         if (columns != null && columns.intValue() > 0) {
             return;
         }
         Number tables = jdbc.queryForObject(
-                "SELECT COUNT(*) FROM information_schema.tables WHERE lower(table_name) = ?",
+                "SELECT COUNT(*) FROM information_schema.tables WHERE lower(table_schema) = lower(?) AND lower(table_name) = ?",
                 Number.class,
+                appSchema.schema(),
                 table);
         if (tables == null || tables.intValue() == 0) {
             return;
         }
         log.info("Adding column {}.{}", table, column);
-        jdbc.execute("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS " + column + " " + definition);
+        jdbc.execute("ALTER TABLE " + appSchema.qualified(table) + " ADD COLUMN IF NOT EXISTS " + column + " " + definition);
     }
 }

@@ -1,6 +1,7 @@
 package com.seaandtea.contact;
 
 import com.seaandtea.exception.CodedException;
+import com.seaandtea.schema.AppSchema;
 import com.seaandtea.service.ContactMessageSchema;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class PostgresContactMessageSchema implements ContactMessageSchema {
 
     static final String CREATE_TABLE = """
-            CREATE TABLE IF NOT EXISTS contact_message (
+            CREATE TABLE IF NOT EXISTS %s (
                 id BIGSERIAL PRIMARY KEY,
                 name VARCHAR(120) NOT NULL,
                 email VARCHAR(254) NOT NULL,
@@ -27,10 +28,11 @@ public class PostgresContactMessageSchema implements ContactMessageSchema {
 
     static final String CREATE_INDEX = """
             CREATE INDEX IF NOT EXISTS idx_contact_message_email_created
-                ON contact_message (email, created_at)
+                ON %s (email, created_at)
             """;
 
     private final JdbcTemplate jdbc;
+    private final AppSchema appSchema;
     private volatile boolean ready;
 
     @Override
@@ -44,12 +46,13 @@ public class PostgresContactMessageSchema implements ContactMessageSchema {
             }
             try {
                 Number existing = jdbc.queryForObject(
-                        "SELECT COUNT(*) FROM information_schema.tables WHERE lower(table_name) = 'contact_message'",
-                        Number.class);
+                        "SELECT COUNT(*) FROM information_schema.tables WHERE lower(table_schema) = lower(?) AND lower(table_name) = 'contact_message'",
+                        Number.class,
+                        appSchema.schema());
                 if (existing == null || existing.intValue() == 0) {
                     log.info("Creating contact_message table");
-                    jdbc.execute(CREATE_TABLE);
-                    jdbc.execute(CREATE_INDEX);
+                    jdbc.execute(CREATE_TABLE.formatted(appSchema.qualified("contact_message")));
+                    jdbc.execute(CREATE_INDEX.formatted(appSchema.qualified("contact_message")));
                 }
                 ready = true;
             } catch (DataAccessException ex) {

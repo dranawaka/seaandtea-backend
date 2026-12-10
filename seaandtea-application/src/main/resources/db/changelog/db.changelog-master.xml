@@ -28,4 +28,5 @@
     <include file="020-traffic-ip.xml" relativeToChangelogFile="true"/>
     <include file="021-guide-signup-fields.xml" relativeToChangelogFile="true"/>
     <include file="022-site-contact.xml" relativeToChangelogFile="true"/>
+    <include file="023-app-schema.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>
