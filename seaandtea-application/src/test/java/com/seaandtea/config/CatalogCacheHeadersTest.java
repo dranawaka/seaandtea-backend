@@ -19,4 +19,12 @@ class CatalogCacheHeadersTest {
         assertFalse(CatalogCacheHeaders.isPublicCatalog("/api/v1/bookings"));
         assertFalse(CatalogCacheHeaders.isPublicCatalog(null));
     }
+
+    @Test
+    void publicResponsesStayFreshThenRevalidate() {
+        String header = CatalogCacheHeaders.cacheControlValue(300);
+        assertTrue(header.contains("max-age=300"));
+        assertTrue(header.contains("public"));
+        assertTrue(header.contains("stale-while-revalidate=1200"));
+    }
 }

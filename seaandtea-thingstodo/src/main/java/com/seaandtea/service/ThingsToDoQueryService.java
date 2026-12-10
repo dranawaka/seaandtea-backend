@@ -41,11 +41,8 @@ import com.seaandtea.config.CatalogCaching.CacheCatalog;
 import com.seaandtea.entity.ThingType;
 import com.seaandtea.entity.Tour;
 import com.seaandtea.exception.ResourceNotFoundException;
-import com.seaandtea.repository.ActivityRepository;
 import com.seaandtea.repository.DestinationRepository;
 import com.seaandtea.repository.EventInterestRepository;
-import com.seaandtea.repository.EventRepository;
-import com.seaandtea.repository.RestaurantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -72,11 +69,9 @@ public class ThingsToDoQueryService {
 
     static final ZoneId COLOMBO = ZoneId.of("Asia/Colombo");
 
-    private final ActivityRepository activityRepository;
-    private final EventRepository eventRepository;
     private final EventInterestRepository eventInterestRepository;
-    private final RestaurantRepository restaurantRepository;
     private final DestinationRepository destinationRepository;
+    private final PublishedCatalog publishedCatalog;
     private final ThingTourLinkService linkService;
 
     public int month(Integer requested) {
@@ -726,32 +721,35 @@ public class ThingsToDoQueryService {
     }
 
     private List<Activity> publishedActivities() {
-        return activityRepository.findByStatus(ThingStatus.PUBLISHED);
+        return publishedCatalog.activities();
     }
 
     private List<Event> publishedEvents() {
-        return eventRepository.findByStatus(ThingStatus.PUBLISHED);
+        return publishedCatalog.events();
     }
 
     private List<Restaurant> publishedRestaurants() {
-        return restaurantRepository.findByStatus(ThingStatus.PUBLISHED);
+        return publishedCatalog.restaurants();
     }
 
     private Activity publishedActivity(String slug) {
-        return activityRepository.findBySlug(slug)
-                .filter(activity -> activity.getStatus() == ThingStatus.PUBLISHED)
+        return publishedActivities().stream()
+                .filter(activity -> slug.equals(activity.getSlug()))
+                .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Activity", slug));
     }
 
     private Event publishedEvent(String slug) {
-        return eventRepository.findBySlug(slug)
-                .filter(event -> event.getStatus() == ThingStatus.PUBLISHED)
+        return publishedEvents().stream()
+                .filter(event -> slug.equals(event.getSlug()))
+                .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Event", slug));
     }
 
     private Restaurant publishedRestaurant(String slug) {
-        return restaurantRepository.findBySlug(slug)
-                .filter(restaurant -> restaurant.getStatus() == ThingStatus.PUBLISHED)
+        return publishedRestaurants().stream()
+                .filter(restaurant -> slug.equals(restaurant.getSlug()))
+                .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Restaurant", slug));
     }
 

@@ -121,9 +121,10 @@ public class Product {
         @JsonCreator
         public static ProductCategory fromSlug(String value) {
             if (value == null || value.isBlank()) return null;
-            String lower = value.toLowerCase();
+            String trimmed = value.trim();
+            String lower = trimmed.toLowerCase();
             for (ProductCategory c : values()) {
-                if (c.slug.equals(lower)) return c;
+                if (c.slug.equals(lower) || c.name().equalsIgnoreCase(trimmed)) return c;
             }
             throw new IllegalArgumentException("Unknown product category: '" + value + "'. Accepted: all, sea, tea, spices, clothing, souvenirs, beauty, other");
         }

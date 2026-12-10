@@ -1,6 +1,6 @@
 package com.seaandtea.service;
 
-import com.seaandtea.config.CatalogCaching.EvictCatalog;
+import com.seaandtea.config.CatalogCacheConfig;
 import com.seaandtea.dto.ThingDtos.InterestResult;
 import com.seaandtea.entity.Event;
 import com.seaandtea.entity.EventInterest;
@@ -13,6 +13,7 @@ import com.seaandtea.repository.EventOccurrenceRepository;
 import com.seaandtea.repository.EventRepository;
 import com.seaandtea.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -29,7 +30,7 @@ public class EventInterestService {
     private final EventInterestRepository interests;
     private final UserRepository users;
 
-    @EvictCatalog
+    @CacheEvict(cacheNames = CatalogCacheConfig.NAME, key = "T(com.seaandtea.config.CatalogKeys).event(#slug)")
     @Transactional
     public InterestResult save(String slug, Long occurrenceId, Authentication authentication) {
         User user = requireUser(authentication);
@@ -53,7 +54,7 @@ public class EventInterestService {
         return result(true, event.getId());
     }
 
-    @EvictCatalog
+    @CacheEvict(cacheNames = CatalogCacheConfig.NAME, key = "T(com.seaandtea.config.CatalogKeys).event(#slug)")
     @Transactional
     public InterestResult remove(String slug, Authentication authentication) {
         User user = requireUser(authentication);

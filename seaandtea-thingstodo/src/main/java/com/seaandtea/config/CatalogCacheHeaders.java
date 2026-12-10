@@ -22,9 +22,18 @@ public class CatalogCacheHeaders implements ResponseBodyAdvice<Object> {
 
     public CatalogCacheHeaders(
             @Value("${catalog.cache.enabled:true}") boolean enabled,
-            @Value("${catalog.cache.ttl-seconds:60}") long ttlSeconds) {
+            @Value("${catalog.cache.ttl-seconds:300}") long ttlSeconds) {
         this.enabled = enabled;
         this.ttlSeconds = ttlSeconds;
+    }
+
+    static String cacheControlValue(long ttlSeconds) {
+        long ttl = Math.max(ttlSeconds, 0);
+        long stale = ttl == 0 ? 0 : ttl * 4;
+        return CacheControl.maxAge(Duration.ofSeconds(ttl))
+                .cachePublic()
+                .staleWhileRevalidate(Duration.ofSeconds(stale))
+                .getHeaderValue();
     }
 
     static boolean isPublicCatalog(String path) {
@@ -54,7 +63,7 @@ public class CatalogCacheHeaders implements ResponseBodyAdvice<Object> {
                 && servletResponse.getServletResponse().getStatus() >= 400) {
             return body;
         }
-        response.getHeaders().setCacheControl(CacheControl.maxAge(Duration.ofSeconds(Math.max(ttlSeconds, 0))).cachePublic());
+        response.getHeaders().setCacheControl(cacheControlValue(ttlSeconds));
         return body;
     }
 }

@@ -172,7 +172,7 @@ things-to-do:
 catalog:
   cache:
     enabled: ${CATALOG_CACHE_ENABLED:true}
-    ttl-seconds: ${CATALOG_CACHE_TTL_SECONDS:60}
+    ttl-seconds: ${CATALOG_CACHE_TTL_SECONDS:300}
     maximum-size: ${CATALOG_CACHE_MAX_SIZE:500}
   ceylon-my-dream:
     seed: false

@@ -280,7 +280,7 @@ public class EnquiryPlatform implements EnquiryBridge {
     @Transactional(readOnly = true)
     public Map<String, Object> getThread(User user, Long id) {
         Conversation thread = requireVisible(user, id);
-        return threadHeader(thread, user);
+        return threadHeader(thread, user, true);
     }
 
     @Transactional(readOnly = true)
@@ -995,6 +995,10 @@ public class EnquiryPlatform implements EnquiryBridge {
     }
 
     private Map<String, Object> threadHeader(Conversation thread, User user) {
+        return threadHeader(thread, user, false);
+    }
+
+    private Map<String, Object> threadHeader(Conversation thread, User user, boolean detail) {
         Map<String, Object> row = new LinkedHashMap<>();
         row.put("id", thread.getId());
         row.put("type", thread.getType().name());
@@ -1002,22 +1006,153 @@ public class EnquiryPlatform implements EnquiryBridge {
         row.put("status", thread.getStatus().name());
         row.put("assignedUserId", thread.getAssignedUserId());
         row.put("canReply", thread.getStatus() == ConversationStatus.OPEN);
+        row.put("lastMessageAt", thread.getLastMessageAt());
         boolean staff = !user.getId().equals(thread.getTravellerUserId());
         row.put("staff", staff);
         Booking booking = thread.getBookingId() == null ? null : bookings.findById(thread.getBookingId()).orElse(null);
+        Tour tour = null;
         if (booking != null) {
             row.put("reference", booking.getReference());
             row.put("bookingId", booking.getId());
             row.put("bookingStatus", booking.getStatus().name());
             row.put("arrangedState", booking.getArrangedState() == null ? "NONE" : booking.getArrangedState().name());
-            if (booking.getTour() != null) {
-                row.put("tourId", booking.getTour().getId());
-                row.put("tourTitle", booking.getTour().getTitle());
+            row.put("bookingDate", booking.getBookingDate());
+            row.put("adults", booking.getAdults());
+            row.put("children", booking.getChildren());
+            row.put("partySize", booking.getNumberOfPeople());
+            tour = booking.getTour();
+            if (tour != null) {
+                row.put("tourId", tour.getId());
+                row.put("tourTitle", tour.getTitle());
+                row.put("destination", tour.getDestination());
+                if (tour.getDurationHours() != null && tour.getDurationHours() > 0) {
+                    int days = Math.max(1, (tour.getDurationHours() + 23) / 24);
+                    row.put("durationHours", tour.getDurationHours());
+                    row.put("durationDays", days);
+                    if (booking.getBookingDate() != null && days > 1) {
+                        row.put("bookingEndDate", booking.getBookingDate().plusDays(days - 1));
+                    }
+                }
+                if (detail) {
+                    row.put("tourImageUrl", primaryImage(tour));
+                    row.put("itinerary", itineraryDays(tour));
+                }
+            }
+            if (booking.getAgency() != null) {
+                row.put("agencyName", booking.getAgency().getName());
+            }
+            if (detail) putGuideCard(row, guideFor(booking), tour);
+        }
+        decorateCounterpart(row, thread, staff, detail);
+        return row;
+    }
+
+    private void decorateCounterpart(Map<String, Object> row, Conversation thread, boolean staff, boolean detail) {
+        User other = staff ? users.findById(thread.getTravellerUserId()).orElse(null) : providerUser(thread);
+        String fallback = staff ? "Traveller" : "Guide";
+        row.put("counterpartName", fullName(other) == null ? fallback : fullName(other));
+        if (other != null) {
+            row.put("counterpartAvatar", other.getProfilePictureUrl());
+            row.put("counterpartUserId", other.getId());
+        }
+        row.put("counterpartRole", staff ? "Traveller" : (thread.getProviderType() == ProviderType.AGENCY ? "Agency" : "Local Guide"));
+        String org = row.get("agencyName") == null ? null : row.get("agencyName").toString();
+        if (org == null && thread.getAgencyId() != null) {
+            org = agencies.findById(thread.getAgencyId()).map(Agency::getName).orElse(null);
+            if (org != null) row.put("agencyName", org);
+        }
+        if (!staff && other != null) {
+            Guide guide = guides.findByUserId(other.getId()).orElse(null);
+            if (guide != null) {
+                row.put("counterpartVerified", guide.getVerificationStatus() == Guide.VerificationStatus.VERIFIED);
+                row.put("counterpartGuideId", guide.getId());
+                if (org == null && guide.getCompanyName() != null && !guide.getCompanyName().isBlank()) {
+                    org = guide.getCompanyName().trim();
+                }
+                if (detail) {
+                    row.put("counterpartRating", guide.getAverageRating());
+                    row.put("counterpartReviewCount", guide.getTotalReviews());
+                    row.put("counterpartLocation", other.getLocation());
+                    if (guide.getPublicPhone() != null && !guide.getPublicPhone().isBlank()) {
+                        row.put("counterpartPhone", guide.getPublicPhone().trim());
+                    }
+                    List<String> languages = languageNames(guide);
+                    if (!languages.isEmpty()) row.put("counterpartLanguages", languages);
+                }
             }
         }
-        User other = staff ? users.findById(thread.getTravellerUserId()).orElse(null) : providerUser(thread);
-        row.put("counterpartName", other == null ? (staff ? "Traveller" : "Guide") : other.getFirstName());
-        return row;
+        if (org != null) row.put("counterpartOrg", org);
+    }
+
+    private Guide guideFor(Booking booking) {
+        if (booking.getAssignedGuide() != null) return booking.getAssignedGuide();
+        return booking.getGuide();
+    }
+
+    private void putGuideCard(Map<String, Object> row, Guide guide, Tour tour) {
+        if (guide == null) return;
+        row.put("guideId", guide.getId());
+        row.put("guideRating", guide.getAverageRating());
+        row.put("guideReviewCount", guide.getTotalReviews());
+        row.put("guideVerified", guide.getVerificationStatus() == Guide.VerificationStatus.VERIFIED);
+        row.put("guideCompany", guide.getCompanyName());
+        User person = guide.getUser();
+        String location = null;
+        if (person != null) {
+            row.put("guideName", fullName(person));
+            row.put("guideAvatar", person.getProfilePictureUrl());
+            location = person.getLocation();
+        }
+        if ((location == null || location.isBlank()) && tour != null) location = tour.getDestination();
+        row.put("guideLocation", location);
+        List<String> languages = languageNames(guide);
+        if (languages.isEmpty() && tour != null && tour.getLanguages() != null) {
+            for (String language : tour.getLanguages()) {
+                if (language != null && !language.isBlank()) languages.add(language);
+            }
+        }
+        if (!languages.isEmpty()) row.put("guideLanguages", languages);
+    }
+
+    private List<String> languageNames(Guide guide) {
+        List<String> languages = new ArrayList<>();
+        if (guide.getLanguages() == null) return languages;
+        for (GuideLanguage language : guide.getLanguages()) {
+            if (language.getLanguage() != null && !language.getLanguage().isBlank()) languages.add(language.getLanguage());
+        }
+        return languages;
+    }
+
+    private String primaryImage(Tour tour) {
+        if (tour.getImages() == null || tour.getImages().isEmpty()) return null;
+        for (TourImage image : tour.getImages()) {
+            if (Boolean.TRUE.equals(image.getIsPrimary()) && image.getImageUrl() != null && !image.getImageUrl().isBlank()) {
+                return image.getImageUrl();
+            }
+        }
+        return tour.getImages().get(0).getImageUrl();
+    }
+
+    private List<Map<String, Object>> itineraryDays(Tour tour) {
+        List<Map<String, Object>> days = new ArrayList<>();
+        if (tour.getItinerary() == null) return days;
+        int count = 0;
+        for (TourItineraryDay day : tour.getItinerary()) {
+            if (count >= 14) break;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("day", day.getDay() == null ? count + 1 : day.getDay());
+            item.put("title", day.getTitle());
+            days.add(item);
+            count++;
+        }
+        return days;
+    }
+
+    private static String fullName(User user) {
+        if (user == null) return null;
+        String name = ((user.getFirstName() == null ? "" : user.getFirstName()) + " "
+                + (user.getLastName() == null ? "" : user.getLastName())).trim();
+        return name.isEmpty() ? null : name;
     }
 
     private Map<String, Object> messageDto(Message message) {

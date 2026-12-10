@@ -18,14 +18,12 @@ import java.util.Set;
 @Repository
 public class ProductRepositoryImpl implements ProductRepositoryCustom {
 
-    private static final String BASE_JPQL = "SELECT p FROM Product p WHERE p.isActive = true AND " +
+    private static final String FILTER_JPQL = "p.isActive = true AND " +
             "(:category IS NULL OR p.category = :category) AND " +
-            "(:searchTerm IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
-            " LOWER(p.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')))";
-    private static final String COUNT_JPQL = "SELECT COUNT(p) FROM Product p WHERE p.isActive = true AND " +
-            "(:category IS NULL OR p.category = :category) AND " +
-            "(:searchTerm IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
-            " LOWER(p.description) LIKE LOWER(CONCAT('%', :searchTerm, '%')))";
+            "(:searchTerm IS NULL OR (LOWER(p.name) LIKE LOWER(CONCAT('%', :searchTerm, '%')) OR " +
+            " LOWER(p.description) LIKE LOWER(CONCAT('%', :searchTerm, '%'))))";
+    private static final String BASE_JPQL = "SELECT p FROM Product p WHERE " + FILTER_JPQL;
+    private static final String COUNT_JPQL = "SELECT COUNT(p) FROM Product p WHERE " + FILTER_JPQL;
 
     private static final Set<String> ALLOWED_SORT_PROPERTIES = Set.of(
             "id", "name", "description", "currentPrice", "originalPrice", "category",

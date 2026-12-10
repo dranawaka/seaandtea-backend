@@ -29,4 +29,5 @@
     <include file="021-guide-signup-fields.xml" relativeToChangelogFile="true"/>
     <include file="022-site-contact.xml" relativeToChangelogFile="true"/>
     <include file="023-app-schema.xml" relativeToChangelogFile="true"/>
+    <include file="024-shop-catalog.sql" relativeToChangelogFile="true"/>
 </databaseChangeLog>

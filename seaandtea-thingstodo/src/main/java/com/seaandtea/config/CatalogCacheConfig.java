@@ -13,9 +13,11 @@ import org.springframework.core.Ordered;
 import java.time.Duration;
 
 /**
- * Short-lived cache for public catalogue reads.
- * The advisor sits outside the transaction advisor so a hit does not open a
- * database connection, and an eviction runs only after a write has committed.
+ * Cache for public catalogue reads. Responses stay for the configured TTL.
+ * The published rows live in a separate small cache so search filters do not
+ * reload the tables. The advisor sits outside the transaction advisor so a hit
+ * does not open a database connection, and an eviction runs only after a write
+ * has committed.
  */
 @Configuration
 @EnableCaching(order = Ordered.LOWEST_PRECEDENCE - 1)
@@ -23,15 +25,26 @@ import java.time.Duration;
 public class CatalogCacheConfig {
 
     public static final String NAME = "catalog";
+    public static final String SOURCE = "catalog-source";
+
+    @Bean
+    public CatalogKeyGenerator catalogKeyGenerator() {
+        return new CatalogKeyGenerator();
+    }
 
     @Bean
     public CacheManager cacheManager(
-            @Value("${catalog.cache.ttl-seconds:60}") long ttlSeconds,
+            @Value("${catalog.cache.ttl-seconds:300}") long ttlSeconds,
             @Value("${catalog.cache.maximum-size:500}") long maximumSize) {
-        CaffeineCacheManager manager = new CaffeineCacheManager(NAME);
+        long ttl = Math.max(ttlSeconds, 1);
+        CaffeineCacheManager manager = new CaffeineCacheManager(NAME, SOURCE);
         manager.setCaffeine(Caffeine.newBuilder()
-                .expireAfterWrite(Duration.ofSeconds(Math.max(ttlSeconds, 1)))
+                .expireAfterWrite(Duration.ofSeconds(ttl))
                 .maximumSize(Math.max(maximumSize, 1)));
+        manager.registerCustomCache(SOURCE, Caffeine.newBuilder()
+                .expireAfterWrite(Duration.ofSeconds(ttl))
+                .maximumSize(8)
+                .build());
         return manager;
     }
 }
