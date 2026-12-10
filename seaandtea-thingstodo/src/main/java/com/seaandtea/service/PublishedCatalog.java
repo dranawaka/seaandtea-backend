@@ -72,7 +72,8 @@ public class PublishedCatalog {
             alternative.getSlug();
             alternative.getTitle();
             alternative.getStatus();
-            entityManager.detach(alternative);
+            // This activity may point at another row in the same list. Detaching that
+            // row here drops its season months before its own release can copy them.
         }
         activity.getSeasonMonths().size();
         activity.getTourCategories().size();

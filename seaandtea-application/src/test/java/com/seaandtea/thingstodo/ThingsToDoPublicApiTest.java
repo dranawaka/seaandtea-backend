@@ -96,6 +96,14 @@ class ThingsToDoPublicApiTest {
     }
 
     @Test
+    void summaryLoadsWhenAnActivityPointsAtALaterAlternative() throws Exception {
+        mockMvc.perform(get("/api/v1/things-to-do/summary").param("month", "12"))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/activities").param("month", "12").param("size", "50"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void julySeasonFlagsAndVisibility() throws Exception {
         JsonNode body = json(mockMvc.perform(get("/api/v1/activities")
                         .param("month", "7")
