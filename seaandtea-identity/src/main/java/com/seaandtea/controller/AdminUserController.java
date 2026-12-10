@@ -1,8 +1,10 @@
 package com.seaandtea.controller;
 
+import com.seaandtea.dto.AdminAccessRequest;
 import com.seaandtea.dto.AdminUserResponse;
 import com.seaandtea.entity.User;
 import com.seaandtea.service.AdminUserService;
+import jakarta.validation.Valid;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +23,7 @@ import java.util.Set;
 @RequestMapping("/api/v1/admin/users")
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
-@Tag(name = "Admin User Management", description = "Admin APIs to search, audit, ban, unban and remove users")
+@Tag(name = "Admin User Management", description = "Admin APIs to search, audit, ban, unban, grant admin access, and remove users")
 public class AdminUserController {
 
     private static final Set<Integer> PAGE_SIZES = Set.of(10, 20, 50, 100);
@@ -55,6 +57,12 @@ public class AdminUserController {
     @Operation(summary = "Reset guide verification", description = "Sets a guide's verification status back to PENDING and stamps updatedAt.")
     public ResponseEntity<AdminUserResponse> resetGuideVerification(@PathVariable Long id) {
         return ResponseEntity.ok(adminUserService.resetGuideVerification(id));
+    }
+
+    @PatchMapping("/{id}/admin")
+    @Operation(summary = "Grant or remove admin access", description = "admin=true gives this account the admin portal. admin=false removes admin access from another admin. A former admin with a guide profile becomes a guide; otherwise they become a regular user. You cannot remove your own admin access.")
+    public ResponseEntity<AdminUserResponse> setAdminAccess(@PathVariable Long id, @Valid @RequestBody AdminAccessRequest request) {
+        return ResponseEntity.ok(adminUserService.setAdminAccess(id, Boolean.TRUE.equals(request.getAdmin())));
     }
 
     @PatchMapping("/{id}/ban")

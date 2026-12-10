@@ -84,6 +84,26 @@ public class AdminUserService {
     }
 
     @Transactional
+    public AdminUserResponse setAdminAccess(Long id, boolean admin) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("User", id));
+        if (admin) {
+            user.setRole(User.UserRole.ADMIN);
+            return mapToAdminResponse(userRepository.save(user));
+        }
+        if (!User.UserRole.ADMIN.equals(user.getRole())) {
+            throw new IllegalArgumentException("This account is not an admin");
+        }
+        User actor = currentUser();
+        if (actor == null || id.equals(actor.getId())) {
+            throw new IllegalArgumentException("You cannot remove your own admin access");
+        }
+        boolean hasGuideProfile = guideRepository.findByUserId(id).isPresent();
+        user.setRole(hasGuideProfile ? User.UserRole.GUIDE : User.UserRole.USER);
+        return mapToAdminResponse(userRepository.save(user));
+    }
+
+    @Transactional
     public AdminUserResponse banUser(Long id) {
         User user = requireMutableUser(id, "ban");
         user.setIsActive(false);
@@ -140,6 +160,14 @@ public class AdminUserService {
 
         // 5. User
         userRepository.delete(user);
+    }
+
+    private User currentUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.getPrincipal() instanceof User actor) {
+            return actor;
+        }
+        return null;
     }
 
     private User requireMutableUser(Long id, String action) {
