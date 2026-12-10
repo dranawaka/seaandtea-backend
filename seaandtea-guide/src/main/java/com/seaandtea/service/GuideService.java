@@ -299,6 +299,18 @@ public class GuideService {
     }
     
     /**
+     * Full profile for an admin editor, including contact fields and verification files
+     * that the public profile hides.
+     */
+    @Transactional(readOnly = true)
+    public GuideProfileResponse getGuideProfileForManagement(Long guideId) {
+        log.info("Fetching guide profile for management, ID: {}", guideId);
+        Guide guide = guideRepository.findById(guideId)
+                .orElseThrow(() -> new ResourceNotFoundException("Guide not found"));
+        return mapToResponse(guide);
+    }
+
+    /**
      * Get guide profile by user ID
      */
     @Transactional(readOnly = true)

@@ -62,7 +62,10 @@ public class GuideController {
         log.info("  GET    /api/v1/guides/dashboard");
         log.info("  GET    /api/v1/guides/my-profile");
         log.info("  PUT    /api/v1/guides/my-profile");
+        log.info("  GET    /api/v1/guides/{guideId}/manage - Full guide profile for editing (ADMIN only)");
         log.info("  PUT    /api/v1/guides/{guideId}");
+        log.info("  POST   /api/v1/guides/{guideId}/picture - Upload a guide's profile picture (ADMIN only)");
+        log.info("  DELETE /api/v1/guides/{guideId}/picture - Remove a guide's profile picture (ADMIN only)");
         log.info("  DELETE /api/v1/guides/my-profile");
         log.info("  DELETE /api/v1/guides/{guideId}");
         log.info("  GET    /api/v1/guides/my-profile/exists - Get guide profile if exists (exists:false when missing)");
@@ -435,6 +438,84 @@ public class GuideController {
         return responseEntity;
     }
     
+    /**
+     * Full guide profile for the admin editor. Unlike the public profile, this includes
+     * address details, national ID, licence number, and verification files.
+     */
+    @GetMapping("/{guideId:[0-9]+}/manage")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<GuideProfileResponse> getGuideProfileForManagement(
+            @PathVariable Long guideId,
+            HttpServletRequest request) {
+
+        logRequest(request, null, "guideId=" + guideId);
+        log.info("Fetching guide profile for management, ID: {}", guideId);
+
+        GuideProfileResponse response = guideService.getGuideProfileForManagement(guideId);
+        ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(response);
+        logResponse(HttpStatus.OK, response);
+        return responseEntity;
+    }
+
+    /**
+     * Upload a profile picture for a guide (admin only).
+     * The picture is stored on the guide's user account, which is what public profiles show.
+     */
+    @PostMapping("/{guideId:[0-9]+}/picture")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<GuideProfileResponse> uploadGuideProfilePictureForAdmin(
+            @PathVariable Long guideId,
+            @RequestParam("file") MultipartFile file,
+            HttpServletRequest request) {
+
+        logRequest(request, null, "guideId=" + guideId);
+        log.info("Admin uploading profile picture for guide ID: {}", guideId);
+
+        GuideProfileResponse current = guideService.getGuideProfileForManagement(guideId);
+        if (current.getUserEmail() == null || current.getUserEmail().isBlank()) {
+            throw new IllegalArgumentException("This guide has no account email to attach a photo to");
+        }
+
+        String imageUrl = fileUploadService.uploadProfilePicture(file, current.getUserEmail());
+        userService.updateProfilePictureByEmail(current.getUserEmail(), imageUrl);
+
+        GuideProfileResponse updated = guideService.getGuideProfileForManagement(guideId);
+        ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(updated);
+        logResponse(HttpStatus.OK, updated);
+        return responseEntity;
+    }
+
+    /**
+     * Remove a guide's profile picture (admin only).
+     */
+    @DeleteMapping("/{guideId:[0-9]+}/picture")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<GuideProfileResponse> clearGuideProfilePictureForAdmin(
+            @PathVariable Long guideId,
+            HttpServletRequest request) {
+
+        logRequest(request, null, "guideId=" + guideId);
+        log.info("Admin removing profile picture for guide ID: {}", guideId);
+
+        GuideProfileResponse current = guideService.getGuideProfileForManagement(guideId);
+        String existing = current.getProfilePictureUrl();
+        if (existing != null && !existing.isBlank()) {
+            try {
+                fileUploadService.deleteImage(existing);
+            } catch (RuntimeException ex) {
+                log.warn("Could not delete stored profile picture for guide {}: {}", guideId, ex.getMessage());
+            }
+        }
+        if (current.getUserId() != null) {
+            userService.updateProfilePicture(current.getUserId(), null);
+        }
+
+        GuideProfileResponse updated = guideService.getGuideProfileForManagement(guideId);
+        ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(updated);
+        logResponse(HttpStatus.OK, updated);
+        return responseEntity;
+    }
+
     /**
      * Update guide profile by ID (admin only)
      */
