@@ -42,6 +42,8 @@ public class GuideDashboardResponse {
     public static class Listing {
         private String status;
         private String feeStatus;
+        private BigDecimal feeAmount;
+        private String feeCurrency;
         private String licenceStatus;
     }
 

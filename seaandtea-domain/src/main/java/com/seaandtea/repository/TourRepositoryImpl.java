@@ -39,6 +39,7 @@ public class TourRepositoryImpl implements TourRepositoryCustom {
             Pageable pageable
     ) {
         StringBuilder where = new StringBuilder(" WHERE t.isActive = true");
+        where.append(" AND g.verificationStatus = 'VERIFIED'");
         where.append(" AND NOT EXISTS (SELECT a.id FROM Agency a WHERE a.id = t.agency.id AND a.status <> 'VERIFIED')");
         Map<String, Object> params = new LinkedHashMap<>();
 

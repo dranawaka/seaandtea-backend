@@ -41,6 +41,9 @@ class TourServiceTest {
     private ReviewRepository reviewRepository;
 
     @Mock
+    private com.seaandtea.repository.ListingFeeRepository listingFeeRepository;
+
+    @Mock
     private TourImageRepository tourImageRepository;
 
     @InjectMocks

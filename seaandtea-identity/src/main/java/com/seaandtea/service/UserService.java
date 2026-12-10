@@ -45,6 +45,9 @@ public class UserService {
         if (updateRequest.getNationality() != null) {
             user.setNationality(updateRequest.getNationality());
         }
+        if (updateRequest.getDateOfBirth() != null) {
+            user.setDateOfBirth(updateRequest.getDateOfBirth());
+        }
         if (updateRequest.getLocation() != null) {
             user.setLocation(blank(updateRequest.getLocation()));
         }

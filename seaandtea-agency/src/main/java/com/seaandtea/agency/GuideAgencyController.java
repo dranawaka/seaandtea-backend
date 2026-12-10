@@ -157,7 +157,13 @@ public class GuideAgencyController {
                              @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate expiresOn,
                              @RequestParam(defaultValue = "false") boolean showNumberPublicly,
                              @RequestParam(required = false) MultipartFile file) {
-        return guideDesk.addLicence(currentUser.require(authentication), category, licenceNumber, expiresOn, showNumberPublicly, file);
+        var saved = guideDesk.addLicence(currentUser.require(authentication), category, licenceNumber, expiresOn, showNumberPublicly, file);
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("id", saved.getId());
+        row.put("category", saved.getCategory() == null ? null : saved.getCategory().name());
+        row.put("status", saved.getStatus() == null ? null : saved.getStatus().name());
+        row.put("licenceNumber", saved.getLicenceNumber());
+        return row;
     }
 
     @DeleteMapping("/api/v1/guides/my-profile/licences/{id}")

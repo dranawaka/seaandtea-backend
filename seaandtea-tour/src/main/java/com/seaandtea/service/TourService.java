@@ -5,6 +5,9 @@ import com.seaandtea.entity.*;
 import com.seaandtea.exception.ResourceNotFoundException;
 import com.seaandtea.entity.Tour.TourCategory;
 import com.seaandtea.entity.User.UserRole;
+import com.seaandtea.entity.AgencyVocabulary.FeeStatus;
+import com.seaandtea.entity.AgencyVocabulary.FeeSubjectType;
+import com.seaandtea.entity.ListingFee;
 import com.seaandtea.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +37,7 @@ public class TourService {
     private final GuideRepository guideRepository;
     private final UserRepository userRepository;
     private final ReviewRepository reviewRepository;
+    private final ListingFeeRepository listingFeeRepository;
     
     @Transactional
     public TourResponse createTour(TourCreateRequest request, String userEmail) {
@@ -61,7 +65,7 @@ public class TourService {
             .securePayment(request.getSecurePayment())
             .meetingPoint(request.getMeetingPoint())
             .cancellationPolicy(request.getCancellationPolicy())
-            .isActive(true)
+            .isActive(canPublish(guide))
             .languages(request.getLanguages())
             .highlights(request.getHighlights())
             .includedItems(request.getIncludedItems())
@@ -136,6 +140,10 @@ public class TourService {
             tour.setCancellationPolicy(request.getCancellationPolicy());
         }
         if (request.getIsActive() != null) {
+            boolean turningOn = Boolean.TRUE.equals(request.getIsActive());
+            if (turningOn && !user.getRole().equals(UserRole.ADMIN) && !canPublish(tour.getGuide())) {
+                throw new AccessDeniedException("This tour stays private until your profile is verified and the onboarding fee is paid.");
+            }
             tour.setIsActive(request.getIsActive());
         }
         
@@ -170,9 +178,46 @@ public class TourService {
     
     @Transactional(readOnly = true)
     public TourResponse getTourById(Long tourId) {
-        Tour tour = tourRepository.findActiveByIdWithImages(tourId)
+        return getTourById(tourId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public TourResponse getTourById(Long tourId, String viewerEmail) {
+        Tour tour = tourRepository.findById(tourId)
             .orElseThrow(() -> new RuntimeException("Tour not found"));
+        boolean owner = canManageTour(tour, viewerEmail);
+        if (!owner && (!Boolean.TRUE.equals(tour.getIsActive()) || !canPublish(tour.getGuide()))) {
+            throw new RuntimeException("Tour not found");
+        }
         return convertToTourResponse(tour);
+    }
+
+    private boolean canManageTour(Tour tour, String viewerEmail) {
+        if (viewerEmail == null || viewerEmail.isBlank() || "anonymousUser".equals(viewerEmail)) {
+            return false;
+        }
+        User viewer = userRepository.findByEmail(viewerEmail).orElse(null);
+        if (viewer == null || tour.getGuide() == null || tour.getGuide().getUser() == null) {
+            return false;
+        }
+        return viewer.getRole() == UserRole.ADMIN
+                || viewer.getId().equals(tour.getGuide().getUser().getId());
+    }
+
+    /** Public tours require an approved guide whose onboarding fee is paid or waived. */
+    private boolean canPublish(Guide guide) {
+        if (guide == null || guide.getVerificationStatus() != Guide.VerificationStatus.VERIFIED) {
+            return false;
+        }
+        if (listingFeeRepository == null || guide.getId() == null) {
+            return true;
+        }
+        var found = listingFeeRepository.findFirstBySubjectTypeAndSubjectIdOrderByIdDesc(FeeSubjectType.GUIDE, guide.getId());
+        if (found == null || found.isEmpty()) {
+            return true;
+        }
+        ListingFee fee = found.get();
+        return fee.getStatus() == FeeStatus.PAID || fee.getStatus() == FeeStatus.WAIVED;
     }
     
     @Transactional(readOnly = true)
@@ -206,6 +251,7 @@ public class TourService {
     public List<TourResponse> getToursByGuide(Long guideId) {
         List<Tour> tours = tourRepository.findActiveByGuideIdWithImages(guideId);
         return tours.stream()
+            .filter(tour -> canPublish(tour.getGuide()))
             .map(this::convertToTourResponse)
             .collect(Collectors.toList());
     }
@@ -213,6 +259,7 @@ public class TourService {
     @Transactional(readOnly = true)
     public List<TourListResponse> getGuideTourCards(Long guideId) {
         List<Tour> tours = tourRepository.findActiveByGuideIdWithImages(guideId).stream()
+                .filter(tour -> canPublish(tour.getGuide()))
                 .sorted(Comparator.comparing(Tour::getDurationHours, Comparator.nullsLast(Comparator.reverseOrder()))
                         .thenComparing(Tour::getTitle, Comparator.nullsLast(String::compareToIgnoreCase)))
                 .collect(Collectors.toList());
@@ -374,13 +421,14 @@ public class TourService {
     private TourResponse convertToTourResponse(Tour tour) {
         TourResponse.GuideBasicInfo guideInfo = TourResponse.GuideBasicInfo.builder()
             .id(tour.getGuide().getId())
+            .userId(tour.getGuide().getUser().getId())
             .companyName(tour.getGuide().getCompanyName())
             .firstName(tour.getGuide().getUser().getFirstName())
             .lastName(tour.getGuide().getUser().getLastName())
             .profilePictureUrl(tour.getGuide().getUser().getProfilePictureUrl())
             .averageRating(tour.getGuide().getAverageRating())
             .totalTours(tour.getGuide().getTotalTours() != null ? tour.getGuide().getTotalTours() : 0)
-            .isVerified(tour.getGuide().getUser().getIsVerified())
+            .isVerified(tour.getGuide().getVerificationStatus() == Guide.VerificationStatus.VERIFIED)
             .build();
         
         List<TourResponse.TourImageDto> imageDtos = new ArrayList<>();

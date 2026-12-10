@@ -94,9 +94,10 @@ public class TourController {
                     content = @Content(schema = @Schema(implementation = TourResponse.class))),
         @ApiResponse(responseCode = "404", description = "Tour not found")
     })
-    public ResponseEntity<TourResponse> getTourById(@PathVariable Long id) {
+    public ResponseEntity<TourResponse> getTourById(@PathVariable Long id, Authentication authentication) {
         log.info("Getting tour by ID: {}", id);
-        TourResponse response = tourService.getTourById(id);
+        String viewer = viewerEmail(authentication);
+        TourResponse response = tourService.getTourById(id, viewer);
         return ResponseEntity.ok(response);
     }
 
@@ -394,6 +395,17 @@ public class TourController {
                 verifiedTours.getContent().size(), page, verifiedTours.getTotalPages());
         
         return ResponseEntity.ok(verifiedTours);
+    }
+
+    private static String viewerEmail(Authentication authentication) {
+        if (authentication == null || !authentication.isAuthenticated()) {
+            return null;
+        }
+        String name = authentication.getName();
+        if (name == null || name.isBlank() || "anonymousUser".equals(name)) {
+            return null;
+        }
+        return name;
     }
 }
 

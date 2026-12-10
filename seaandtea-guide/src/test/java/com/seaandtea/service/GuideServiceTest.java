@@ -354,6 +354,33 @@ class GuideServiceTest {
         assertEquals(4L, dashboard.getProfile().getId());
         assertEquals("VERIFIED", dashboard.getProfile().getVerificationStatus());
         assertEquals("test@example.com", dashboard.getProfile().getUserEmail());
+        assertEquals("PAID", dashboard.getListing().getFeeStatus());
+        assertEquals(GuideService.ONBOARDING_FEE_AMOUNT, dashboard.getListing().getFeeAmount());
+        assertEquals("LKR", dashboard.getListing().getFeeCurrency());
+        assertEquals("NONE", dashboard.getListing().getLicenceStatus());
+    }
+
+    @Test
+    void getDashboard_reportsALicenceNumberSavedOnTheProfile() {
+        Guide guide = Guide.builder()
+                .id(4L)
+                .user(testUser)
+                .bio("Tea and hill-country guide with ten years of estate walks.")
+                .licenceNumber("SLTDA-44")
+                .verificationStatus(Guide.VerificationStatus.PENDING)
+                .specialties(List.of())
+                .languages(List.of())
+                .build();
+        when(guideRepository.findByUserId(1L)).thenReturn(Optional.of(guide));
+        when(tourRepository.findAllByGuideIdOrderByCreatedAtDesc(4L)).thenReturn(List.of());
+        when(tourRepository.countActiveByGuideId(4L)).thenReturn(0L);
+        when(bookingRepository.findByGuideId(4L)).thenReturn(List.of());
+        when(guideLicenceRepository.findByGuideId(4L)).thenReturn(List.of());
+
+        GuideDashboardResponse dashboard = guideService.getDashboard(1L);
+
+        assertEquals("ON_FILE", dashboard.getListing().getLicenceStatus());
+        assertEquals("DUE", dashboard.getListing().getFeeStatus());
     }
 }
 

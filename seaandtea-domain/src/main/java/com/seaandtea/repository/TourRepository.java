@@ -131,7 +131,7 @@ public interface TourRepository extends JpaRepository<Tour, Long>, TourRepositor
 
     List<Tour> findByAgency_IdIn(Collection<Long> agencyIds);
 
-    @Query("SELECT DISTINCT t FROM Tour t JOIN FETCH t.guide g JOIN FETCH g.user LEFT JOIN FETCH t.images WHERE t.isActive = true")
+    @Query("SELECT DISTINCT t FROM Tour t JOIN FETCH t.guide g JOIN FETCH g.user LEFT JOIN FETCH t.images WHERE t.isActive = true AND g.verificationStatus = 'VERIFIED'")
     List<Tour> findActiveForLinking();
 }
 

@@ -57,6 +57,7 @@ public class TourResponse {
     @AllArgsConstructor
     public static class GuideBasicInfo {
         private Long id;
+        private Long userId;
         private String companyName;
         private String firstName;
         private String lastName;

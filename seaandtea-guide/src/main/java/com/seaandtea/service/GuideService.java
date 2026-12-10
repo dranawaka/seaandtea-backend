@@ -9,6 +9,7 @@ import com.seaandtea.entity.AgencyVocabulary.AgencyRole;
 import com.seaandtea.entity.AgencyVocabulary.AgencyStatus;
 import com.seaandtea.entity.AgencyVocabulary.DocStatus;
 import com.seaandtea.entity.AgencyVocabulary.FeeSubjectType;
+import com.seaandtea.entity.AgencyVocabulary.GuideLicenceCategory;
 import com.seaandtea.entity.AgencyVocabulary.MemberStatus;
 import com.seaandtea.entity.Booking;
 import com.seaandtea.entity.Guide;
@@ -114,6 +115,7 @@ public class GuideService {
         
         // Save the complete guide with relationships
         final Guide finalGuide = guideRepository.save(savedGuide);
+        rememberLicence(finalGuide);
         
         log.info("Successfully created guide profile with ID: {}", finalGuide.getId());
         return mapToResponse(finalGuide);
@@ -183,6 +185,7 @@ public class GuideService {
         
         // Save the complete guide with relationships
         final Guide finalGuide = guideRepository.save(savedGuide);
+        rememberLicence(finalGuide);
         
         log.info("Successfully upgraded user to GUIDE and created guide profile with ID: {}", finalGuide.getId());
         return mapToResponse(finalGuide);
@@ -244,6 +247,7 @@ public class GuideService {
         
         // Save the updated guide
         final Guide updatedGuide = guideRepository.save(guide);
+        rememberLicence(updatedGuide);
         
         log.info("Successfully updated guide profile with ID: {}", updatedGuide.getId());
         return mapToResponse(updatedGuide);
@@ -397,6 +401,19 @@ public class GuideService {
 
         String feeStatus = feeStatusFor(guide);
         String licenceStatus = licenceStatusFor(guide);
+        var feeRecord = listingFeeRepository == null
+                ? null
+                : listingFeeRepository.findFirstBySubjectTypeAndSubjectIdOrderByIdDesc(FeeSubjectType.GUIDE, guide.getId());
+        BigDecimal feeAmount = ONBOARDING_FEE_AMOUNT;
+        String feeCurrency = ONBOARDING_FEE_CURRENCY;
+        if (feeRecord != null && feeRecord.isPresent()) {
+            if (feeRecord.get().getAmount() != null) {
+                feeAmount = feeRecord.get().getAmount();
+            }
+            if (feeRecord.get().getCurrency() != null && !feeRecord.get().getCurrency().isBlank()) {
+                feeCurrency = feeRecord.get().getCurrency();
+            }
+        }
 
         return GuideDashboardResponse.builder()
                 .profile(mapToResponse(guide))
@@ -416,6 +433,8 @@ public class GuideService {
                         .status(guide.getVerificationStatus() == null
                                 ? "PENDING" : guide.getVerificationStatus().name())
                         .feeStatus(feeStatus)
+                        .feeAmount(feeAmount)
+                        .feeCurrency(feeCurrency)
                         .licenceStatus(licenceStatus)
                         .build())
                 .attention(attention)
@@ -436,11 +455,11 @@ public class GuideService {
 
     private String licenceStatusFor(Guide guide) {
         if (guideLicenceRepository == null) {
-            return "NONE";
+            return licenceNumberStatus(guide);
         }
         List<GuideLicence> licences = guideLicenceRepository.findByGuideId(guide.getId());
         if (licences == null || licences.isEmpty()) {
-            return "NONE";
+            return licenceNumberStatus(guide);
         }
         if (licences.stream().anyMatch(licence -> licence.getStatus() == DocStatus.VERIFIED)) {
             return "VERIFIED";
@@ -453,6 +472,35 @@ public class GuideService {
         }
         return licences.get(0).getStatus().name();
     }
+
+    private static String licenceNumberStatus(Guide guide) {
+        return guide.getLicenceNumber() != null && !guide.getLicenceNumber().isBlank() ? "ON_FILE" : "NONE";
+    }
+
+    /** A licence typed on the profile is also a licence record, so the dashboard and verification page agree. */
+    private void rememberLicence(Guide guide) {
+        if (guideLicenceRepository == null || guide == null || guide.getId() == null) {
+            return;
+        }
+        String number = guide.getLicenceNumber();
+        if (number == null || number.isBlank()) {
+            return;
+        }
+        List<GuideLicence> existing = guideLicenceRepository.findByGuideId(guide.getId());
+        if (existing != null && existing.stream().anyMatch(licence -> number.equals(licence.getLicenceNumber()))) {
+            return;
+        }
+        guideLicenceRepository.save(GuideLicence.builder()
+                .guide(guide)
+                .category(GuideLicenceCategory.NATIONAL)
+                .licenceNumber(number)
+                .status(DocStatus.PENDING)
+                .showNumberPublicly(false)
+                .build());
+    }
+
+    static final BigDecimal ONBOARDING_FEE_AMOUNT = new BigDecimal("5000");
+    static final String ONBOARDING_FEE_CURRENCY = "LKR";
 
     private int profileCompleteness(Guide guide) {
         int filled = 0;
