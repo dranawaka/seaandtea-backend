@@ -74,7 +74,9 @@ spring:
 
 # Common JWT Configuration
 jwt:
-  secret: ${JWT_SECRET:ZGVmYXVsdC1zZWNyZXQta2V5LWZvci1kZXZlbG9wbWVudC1vbmx5LWRvLW5vdC11c2UtaW4tcHJvZHVjdGlvbg==}
+  # Required, with no default: anyone who knows the key can sign in as any user.
+  # Create one with: openssl rand -base64 48
+  secret: ${JWT_SECRET}
   expiration: 86400000 # 24 hours
 
 # Common Stripe Configuration

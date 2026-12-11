@@ -15,6 +15,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 @Service
 @RequiredArgsConstructor
@@ -154,6 +156,17 @@ public class FileUploadService {
             log.error("Error uploading article image", e);
             throw new RuntimeException("Failed to upload article image");
         }
+    }
+
+    /**
+     * The tour an image was uploaded for, read from its storage path, or null when it is
+     * not a tour image. A tour's image list is not proof: it accepts any pasted URL.
+     */
+    public Long tourIdOf(String imageUrl) {
+        Matcher match = Pattern
+                .compile(Pattern.quote(baseFolder) + "/tours/(\\d{1,18})/images/[^/]+")
+                .matcher(extractPublicIdFromUrl(imageUrl));
+        return match.matches() ? Long.valueOf(match.group(1)) : null;
     }
 
     public void deleteImage(String imageUrl) {

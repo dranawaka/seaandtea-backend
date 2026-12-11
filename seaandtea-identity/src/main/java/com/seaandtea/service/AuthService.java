@@ -118,6 +118,11 @@ public class AuthService {
     }
 
     private void linkSocialAccount(User user, OAuthIdentity identity) {
+        if (!Boolean.TRUE.equals(user.getIsVerified())) {
+            // Nobody proved they own this address when the password was set, so it may
+            // belong to someone else. The provider has now confirmed the real owner.
+            user.setPassword(passwordEncoder.encode(randomPassword()));
+        }
         if (user.getProviderSubject() == null || user.getProviderSubject().isBlank()) {
             user.setAuthProvider(identity.storedProvider());
             user.setProviderSubject(identity.subject());

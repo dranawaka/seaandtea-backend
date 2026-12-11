@@ -1,3 +1,7 @@
+# Test-only signing key. Never use it for a running API.
+jwt:
+  secret: dGVzdC1vbmx5LWtleS10ZXN0LW9ubHkta2V5LXRlc3Qtb25seS1rZXktMTIzNDU2
+
 app:
   db:
     schema: PUBLIC

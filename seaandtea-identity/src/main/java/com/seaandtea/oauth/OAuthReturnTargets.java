@@ -15,7 +15,7 @@ public class OAuthReturnTargets {
     }
 
     public String configuredOrigin() {
-        String normalized = AllowedOrigins.normalizeOrigin(frontendUrl);
+        String normalized = AllowedOrigins.originOf(frontendUrl);
         return normalized != null ? normalized : "http://localhost:3000";
     }
 

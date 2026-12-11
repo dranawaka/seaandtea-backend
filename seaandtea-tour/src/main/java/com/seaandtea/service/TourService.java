@@ -192,6 +192,13 @@ public class TourService {
         return convertToTourResponse(tour);
     }
 
+    @Transactional(readOnly = true)
+    public boolean canManageTour(Long tourId, String viewerEmail) {
+        return tourId != null && tourRepository.findById(tourId)
+                .map(tour -> canManageTour(tour, viewerEmail))
+                .orElse(false);
+    }
+
     private boolean canManageTour(Tour tour, String viewerEmail) {
         if (viewerEmail == null || viewerEmail.isBlank() || "anonymousUser".equals(viewerEmail)) {
             return false;

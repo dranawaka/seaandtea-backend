@@ -1,10 +1,12 @@
 package com.seaandtea.security;
 
+import com.seaandtea.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,9 @@ import java.util.function.Function;
 
 @Service
 public class JwtService {
+
+    /** Marks a token issued before the account's email was confirmed. */
+    private static final String UNVERIFIED_CLAIM = "unverified";
     
     @Value("${jwt.secret}")
     private String secretKey;
@@ -24,6 +29,17 @@ public class JwtService {
     @Value("${jwt.expiration}")
     private long jwtExpiration;
     
+    @PostConstruct
+    void checkSigningKey() {
+        try {
+            getSignInKey();
+        } catch (RuntimeException ex) {
+            // The cause is left out because decoder messages can quote the key.
+            throw new IllegalStateException(
+                    "JWT_SECRET must be base64 and at least 32 bytes. Create one with: openssl rand -base64 48");
+        }
+    }
+
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
@@ -41,6 +57,9 @@ public class JwtService {
     public String generateTokenWithUserId(UserDetails userDetails, Long userId) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", userId);
+        if (userDetails instanceof User user && !Boolean.TRUE.equals(user.getIsVerified())) {
+            claims.put(UNVERIFIED_CLAIM, true);
+        }
         return generateToken(claims, userDetails);
     }
     
@@ -49,7 +68,18 @@ public class JwtService {
         return username.equals(userDetails.getUsername())
                 && !isTokenExpired(token)
                 && userDetails.isEnabled()
-                && userDetails.isAccountNonLocked();
+                && userDetails.isAccountNonLocked()
+                && !predatesVerification(token, userDetails);
+    }
+
+    /**
+     * Whoever registered an address before its owner confirmed it must lose access
+     * at that moment, so tokens issued earlier stop working.
+     */
+    private boolean predatesVerification(String token, UserDetails userDetails) {
+        return userDetails instanceof User user
+                && Boolean.TRUE.equals(user.getIsVerified())
+                && Boolean.TRUE.equals(extractAllClaims(token).get(UNVERIFIED_CLAIM));
     }
     
     private boolean isTokenExpired(String token) {

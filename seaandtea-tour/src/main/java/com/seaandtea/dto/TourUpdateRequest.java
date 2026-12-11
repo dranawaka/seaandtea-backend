@@ -63,7 +63,7 @@ public class TourUpdateRequest {
     
     private Boolean isActive;
     
-    @Size(max = 10, message = "Maximum 10 images allowed")
+    @Size(max = 24, message = "Maximum 24 images allowed")
     private List<String> imageUrls;
     
     private Integer primaryImageIndex;

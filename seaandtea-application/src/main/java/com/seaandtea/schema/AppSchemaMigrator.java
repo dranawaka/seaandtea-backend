@@ -2,6 +2,7 @@ package com.seaandtea.schema;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.InitializingBean;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -48,6 +49,13 @@ public class AppSchemaMigrator implements InitializingBean {
     private final DataSource dataSource;
     private final AppSchema appSchema;
 
+    /**
+     * Production sets the shared login role's search_path. UAT uses another schema in the
+     * same database, so it must not change that role default.
+     */
+    @Value("${app.db.update-role-search-path:true}")
+    private boolean updateRoleSearchPath;
+
     @Override
     public void afterPropertiesSet() throws Exception {
         try (Connection connection = dataSource.getConnection()) {
@@ -71,7 +79,9 @@ public class AppSchemaMigrator implements InitializingBean {
             } finally {
                 connection.setAutoCommit(previous);
             }
-            rememberSearchPath(connection, schema);
+            if (updateRoleSearchPath) {
+                rememberSearchPath(connection, schema);
+            }
         }
     }
 

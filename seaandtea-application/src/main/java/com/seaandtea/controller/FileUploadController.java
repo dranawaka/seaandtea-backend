@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -278,7 +279,7 @@ public class FileUploadController {
     @PreAuthorize("hasRole('GUIDE') or hasRole('ADMIN')")
     @Operation(
         summary = "Delete image",
-        description = "Deletes an image from S3 storage",
+        description = "Guides can delete images uploaded for their own tours. Admins can delete any image.",
         security = @SecurityRequirement(name = "bearerAuth")
     )
     @ApiResponses(value = {
@@ -295,6 +296,12 @@ public class FileUploadController {
         
         log.info("Deleting image: {} by user: {}", imageUrl, authentication.getName());
         
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
+        if (!admin && !tourService.canManageTour(fileUploadService.tourIdOf(imageUrl), authentication.getName())) {
+            throw new AccessDeniedException("You can only delete images from your own tours");
+        }
+
         fileUploadService.deleteImage(imageUrl);
         
         Map<String, String> response = new HashMap<>();

@@ -7,6 +7,7 @@ import java.util.List;
 
 public final class AllowedOrigins {
 
+    /** Browser origins that may call the API (CORS). */
     public static final List<String> PATTERNS = List.of(
             "http://localhost:*",
             "http://127.0.0.1:*",
@@ -16,13 +17,33 @@ public final class AllowedOrigins {
             "https://*.onrender.com"
     );
 
+    /**
+     * Origins that may receive a login token after social sign-in. Never add a shared
+     * hosting wildcard here: anyone can publish a site on it and collect tokens.
+     */
+    private static final List<String> SIGN_IN_PATTERNS = List.of(
+            "http://localhost:*",
+            "http://127.0.0.1:*",
+            "https://www.seaandtea.com",
+            "https://seaandtea.com"
+    );
+
     private AllowedOrigins() {
     }
 
     /**
-     * Returns a scheme-host-port origin when it matches the public app hosts, otherwise null.
+     * Returns a scheme-host-port origin when social sign-in may return to it, otherwise null.
      */
     public static String normalizeOrigin(String value) {
+        String origin = originOf(value);
+        return origin != null && allowsSignIn(origin) ? origin : null;
+    }
+
+    /**
+     * Returns the scheme-host-port origin of a bare site URL without checking the host.
+     * Use it only for trusted configuration, never for request input.
+     */
+    public static String originOf(String value) {
         if (value == null || value.isBlank()) {
             return null;
         }
@@ -53,12 +74,12 @@ public final class AllowedOrigins {
         if (uri.getPort() != -1) {
             origin += ":" + uri.getPort();
         }
-        return allows(origin) ? origin : null;
+        return origin;
     }
 
-    public static boolean allows(String origin) {
+    private static boolean allowsSignIn(String origin) {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOriginPatterns(PATTERNS);
+        configuration.setAllowedOriginPatterns(SIGN_IN_PATTERNS);
         return configuration.checkOrigin(origin) != null;
     }
 }

@@ -121,6 +121,10 @@ public class AgencyDeskService {
     @Transactional
     public Map<String, Object> invite(User user, Long agencyId, String email, String role, Integer bps, String note) {
         access.require(user, agencyId, "agency.invite");
+        AgencyRole invitedRole = AgencyRole.valueOf(role == null ? "GUIDE" : role);
+        if (invitedRole == AgencyRole.OWNER && user.getRole() != User.UserRole.ADMIN) {
+            throw new AccessDeniedException("Transfer ownership to change who owns the agency");
+        }
         long sentToday = invites.countByAgencyIdAndCreatedAtAfter(agencyId, LocalDateTime.now().minusDays(1));
         if (sentToday >= 20) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Invite limit reached for today");
@@ -134,7 +138,7 @@ public class AgencyDeskService {
         AgencyInvite invite = invites.save(AgencyInvite.builder()
                 .agency(agency)
                 .email(normalized)
-                .role(AgencyRole.valueOf(role == null ? "GUIDE" : role))
+                .role(invitedRole)
                 .proposedCommissionBps(bps)
                 .note(note == null ? null : note.substring(0, Math.min(300, note.length())))
                 .tokenHash(hash(raw))
@@ -245,6 +249,9 @@ public class AgencyDeskService {
     public void transfer(User user, Long agencyId, Long toMemberId) {
         access.require(user, agencyId, "agency.transfer");
         AgencyMember target = members.findById(toMemberId).orElseThrow(() -> new ResourceNotFoundException("Member not found"));
+        if (!agencyId.equals(target.getAgency().getId()) || target.getStatus() != MemberStatus.ACTIVE) {
+            throw new ResourceNotFoundException("Member not found");
+        }
         AgencyMember owner = access.activeMembership(user).orElseThrow();
         owner.setRole(AgencyRole.MANAGER);
         members.save(owner);

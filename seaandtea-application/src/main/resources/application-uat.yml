@@ -1,0 +1,33 @@
+# UAT uses schema seaandtea_uat in the same database. Production stays on seaandtea.
+# Activate with SPRING_PROFILES_ACTIVE=uat. Production does not use this file.
+spring:
+  config:
+    activate:
+      on-profile: uat
+  liquibase:
+    enabled: true
+    default-schema: seaandtea_uat
+    liquibase-schema: seaandtea_uat
+
+app:
+  db:
+    schema: seaandtea_uat
+    # Do not ALTER ROLE search_path. Production and UAT share the login role.
+    update-role-search-path: false
+  frontend-url: ${APP_FRONTEND_URL:https://seaandtea-env-uat-project-lankanloop.vercel.app}
+  api-docs:
+    permit-all: false
+
+things-to-do:
+  seed:
+    enabled: false
+
+catalog:
+  ceylon-my-dream:
+    seed: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
