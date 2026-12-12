@@ -97,6 +97,12 @@ cloudinary:
 contact:
   inbox: ${CONTACT_INBOX:info@seaandtea.com}
 
+# Outgoing mail via Resend. The key lives in the environment, not in this file.
+resend:
+  api-key: ${RESEND_API_KEY:}
+  from: ${MAIL_FROM:notifications@seaandtea.com}
+  reply-to: ${MAIL_REPLY_TO:info@seaandtea.com}
+
 agencies:
   enabled: ${AGENCIES_ENABLED:true}
 
