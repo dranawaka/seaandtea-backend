@@ -478,6 +478,7 @@ public class GuideController {
 
         String imageUrl = fileUploadService.uploadProfilePicture(file, current.getUserEmail());
         userService.updateProfilePictureByEmail(current.getUserEmail(), imageUrl);
+        guideService.resetImageFocus(guideId);
 
         GuideProfileResponse updated = guideService.getGuideProfileForManagement(guideId);
         ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(updated);
@@ -509,6 +510,7 @@ public class GuideController {
         if (current.getUserId() != null) {
             userService.updateProfilePicture(current.getUserId(), null);
         }
+        guideService.resetImageFocus(guideId);
 
         GuideProfileResponse updated = guideService.getGuideProfileForManagement(guideId);
         ResponseEntity<GuideProfileResponse> responseEntity = ResponseEntity.ok(updated);
@@ -698,6 +700,7 @@ public class GuideController {
         
         // Update user's profile picture URL
         userService.updateProfilePictureByEmail(currentProfile.getUserEmail(), imageUrl);
+        guideService.resetImageFocus(currentProfile.getId());
         log.info("User profile picture updated successfully");
         
         // Return updated guide profile

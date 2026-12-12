@@ -82,6 +82,14 @@ public class Guide {
     @Column(name = "verification_documents")
     @JdbcTypeCode(SqlTypes.JSON)
     private List<String> verificationDocuments;
+
+    /** Horizontal crop anchor for the public guide card, 0 (left) to 100 (right). */
+    @Column(name = "image_focus_x")
+    private Integer imageFocusX = 50;
+
+    /** Vertical crop anchor for the public guide card, 0 (top) to 100 (bottom). */
+    @Column(name = "image_focus_y")
+    private Integer imageFocusY = 50;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;

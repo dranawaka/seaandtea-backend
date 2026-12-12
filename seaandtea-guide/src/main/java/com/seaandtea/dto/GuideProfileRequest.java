@@ -55,6 +55,14 @@ public class GuideProfileRequest {
     
     @Size(max = 10, message = "Maximum 10 verification documents allowed")
     private List<String> verificationDocuments;
+
+    @Min(value = 0, message = "Image position must be between 0 and 100")
+    @Max(value = 100, message = "Image position must be between 0 and 100")
+    private Integer imageFocusX;
+
+    @Min(value = 0, message = "Image position must be between 0 and 100")
+    @Max(value = 100, message = "Image position must be between 0 and 100")
+    private Integer imageFocusY;
     
     @Data
     @Builder

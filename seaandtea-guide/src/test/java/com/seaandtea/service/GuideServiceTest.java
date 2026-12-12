@@ -142,6 +142,8 @@ class GuideServiceTest {
         assertEquals(testRequest.getIsAvailable(), response.getIsAvailable());
         assertEquals(2, response.getSpecialties().size());
         assertEquals(2, response.getLanguages().size());
+        assertEquals(50, response.getImageFocusX());
+        assertEquals(50, response.getImageFocusY());
         
         // Note: createGuideProfile no longer updates user role, it assumes user already has GUIDE role
         verify(userService, never()).updateUserRole(any(), any());
@@ -381,6 +383,39 @@ class GuideServiceTest {
 
         assertEquals("ON_FILE", dashboard.getListing().getLicenceStatus());
         assertEquals("DUE", dashboard.getListing().getFeeStatus());
+    }
+
+    @Test
+    void updateGuideProfile_storesImageFocus() {
+        Guide guide = Guide.builder()
+                .id(4L)
+                .user(testUser)
+                .specialties(new ArrayList<>())
+                .languages(new ArrayList<>())
+                .build();
+        when(guideRepository.findById(4L)).thenReturn(Optional.of(guide));
+        when(guideRepository.save(any(Guide.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        testRequest.setImageFocusX(20);
+        testRequest.setImageFocusY(80);
+
+        GuideProfileResponse response = guideService.updateGuideProfile(4L, testRequest);
+
+        assertEquals(20, response.getImageFocusX());
+        assertEquals(80, response.getImageFocusY());
+    }
+
+    @Test
+    void updateGuideProfile_rejectsImageFocusOutsideTheFrame() {
+        Guide guide = Guide.builder()
+                .id(4L)
+                .user(testUser)
+                .specialties(new ArrayList<>())
+                .languages(new ArrayList<>())
+                .build();
+        when(guideRepository.findById(4L)).thenReturn(Optional.of(guide));
+        testRequest.setImageFocusY(140);
+
+        assertThrows(IllegalArgumentException.class, () -> guideService.updateGuideProfile(4L, testRequest));
     }
 }
 

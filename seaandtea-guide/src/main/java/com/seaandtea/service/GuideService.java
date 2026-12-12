@@ -85,6 +85,7 @@ public class GuideService {
                 .verificationStatus(Guide.VerificationStatus.PENDING)
                 .verificationDocuments(request.getVerificationDocuments())
                 .build();
+        applyImageFocus(guide, request);
         
         // Save guide first to get the ID
         Guide savedGuide = guideRepository.save(guide);
@@ -155,6 +156,7 @@ public class GuideService {
                 .verificationStatus(Guide.VerificationStatus.PENDING)
                 .verificationDocuments(request.getVerificationDocuments())
                 .build();
+        applyImageFocus(guide, request);
         
         // Save guide first to get the ID
         Guide savedGuide = guideRepository.save(guide);
@@ -216,6 +218,7 @@ public class GuideService {
         guide.setResponseTimeHours(request.getResponseTimeHours());
         guide.setIsAvailable(request.getIsAvailable());
         guide.setVerificationDocuments(request.getVerificationDocuments());
+        applyImageFocus(guide, request);
         
         // Clear existing specialties and languages
         guide.getSpecialties().clear();
@@ -251,6 +254,20 @@ public class GuideService {
         
         log.info("Successfully updated guide profile with ID: {}", updatedGuide.getId());
         return mapToResponse(updatedGuide);
+    }
+
+    /**
+     * A new photo has a different frame, so the public card goes back to the center.
+     */
+    public void resetImageFocus(Long guideId) {
+        if (guideId == null) {
+            return;
+        }
+        guideRepository.findById(guideId).ifPresent(guide -> {
+            guide.setImageFocusX(50);
+            guide.setImageFocusY(50);
+            guideRepository.save(guide);
+        });
     }
     
     /**
@@ -694,6 +711,8 @@ public class GuideService {
                 .userLastName(guide.getUser().getLastName())
                 .userEmail(guide.getUser().getEmail())
                 .profilePictureUrl(guide.getUser().getProfilePictureUrl())
+                .imageFocusX(guide.getImageFocusX() == null ? 50 : guide.getImageFocusX())
+                .imageFocusY(guide.getImageFocusY() == null ? 50 : guide.getImageFocusY())
                 .bio(guide.getBio())
                 .address(guide.getAddress())
                 .nationalId(guide.getNationalId())
@@ -727,6 +746,21 @@ public class GuideService {
 
     private <T> List<T> safeList(List<T> values) {
         return values == null ? List.of() : values;
+    }
+
+    private void applyImageFocus(Guide guide, GuideProfileRequest request) {
+        guide.setImageFocusX(imageFocus(request.getImageFocusX(), guide.getImageFocusX()));
+        guide.setImageFocusY(imageFocus(request.getImageFocusY(), guide.getImageFocusY()));
+    }
+
+    private static Integer imageFocus(Integer value, Integer current) {
+        if (value == null) {
+            return current == null ? 50 : current;
+        }
+        if (value < 0 || value > 100) {
+            throw new IllegalArgumentException("Image position must be between 0 and 100");
+        }
+        return value;
     }
 
     private static String blank(String value) {

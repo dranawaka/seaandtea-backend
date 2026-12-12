@@ -31,6 +31,10 @@ public class GuideProfileResponse {
     @JsonView(ApiViews.Public.class)
     private String profilePictureUrl;
     @JsonView(ApiViews.Public.class)
+    private Integer imageFocusX;
+    @JsonView(ApiViews.Public.class)
+    private Integer imageFocusY;
+    @JsonView(ApiViews.Public.class)
     private String bio;
     @JsonView(ApiViews.Public.class)
     private String companyName;
