@@ -5,6 +5,7 @@ import com.seaandtea.entity.ContactMessage;
 import com.seaandtea.service.ContactMailer;
 import com.seaandtea.service.ContactPlainText;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -31,6 +32,7 @@ public class ResendContactMailer implements ContactMailer {
     private final HttpClient http;
     private final URI endpoint;
 
+    @Autowired
     public ResendContactMailer(
             @Value("${resend.api-key:}") String apiKey,
             @Value("${resend.from:notifications@seaandtea.com}") String from,
