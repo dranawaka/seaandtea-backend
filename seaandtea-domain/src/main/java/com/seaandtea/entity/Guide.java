@@ -90,6 +90,10 @@ public class Guide {
     /** Vertical crop anchor for the public guide card, 0 (top) to 100 (bottom). */
     @Column(name = "image_focus_y")
     private Integer imageFocusY = 50;
+
+    /** Card photo zoom, 100 (fit) to 200 (double), in steps of 5. */
+    @Column(name = "image_focus_zoom")
+    private Integer imageFocusZoom = 100;
     
     @Column(name = "created_at")
     private LocalDateTime createdAt;

@@ -30,6 +30,7 @@ class GuideProfileResponseVisibilityTest {
                 .bio("Public bio")
                 .imageFocusX(30)
                 .imageFocusY(15)
+                .imageFocusZoom(150)
                 .nationalId("199012345678")
                 .licenceNumber("SLTDA-1")
                 .verificationDocuments(List.of("https://files.example/id.pdf"))
@@ -58,6 +59,7 @@ class GuideProfileResponseVisibilityTest {
         assertTrue(publicJson.contains("Tea"));
         assertTrue(publicJson.contains("\"imageFocusX\":30"));
         assertTrue(publicJson.contains("\"imageFocusY\":15"));
+        assertTrue(publicJson.contains("\"imageFocusZoom\":150"));
 
         String internalJson = mapper.writerWithView(ApiViews.Internal.class).writeValueAsString(response);
         assertTrue(internalJson.contains("guide@seaandtea.com"));

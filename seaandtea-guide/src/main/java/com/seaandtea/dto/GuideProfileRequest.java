@@ -63,6 +63,10 @@ public class GuideProfileRequest {
     @Min(value = 0, message = "Image position must be between 0 and 100")
     @Max(value = 100, message = "Image position must be between 0 and 100")
     private Integer imageFocusY;
+
+    @Min(value = 100, message = "Image zoom must be between 100 and 200")
+    @Max(value = 200, message = "Image zoom must be between 100 and 200")
+    private Integer imageFocusZoom;
     
     @Data
     @Builder

@@ -266,6 +266,7 @@ public class GuideService {
         guideRepository.findById(guideId).ifPresent(guide -> {
             guide.setImageFocusX(50);
             guide.setImageFocusY(50);
+            guide.setImageFocusZoom(100);
             guideRepository.save(guide);
         });
     }
@@ -713,6 +714,7 @@ public class GuideService {
                 .profilePictureUrl(guide.getUser().getProfilePictureUrl())
                 .imageFocusX(guide.getImageFocusX() == null ? 50 : guide.getImageFocusX())
                 .imageFocusY(guide.getImageFocusY() == null ? 50 : guide.getImageFocusY())
+                .imageFocusZoom(guide.getImageFocusZoom() == null ? 100 : guide.getImageFocusZoom())
                 .bio(guide.getBio())
                 .address(guide.getAddress())
                 .nationalId(guide.getNationalId())
@@ -751,6 +753,7 @@ public class GuideService {
     private void applyImageFocus(Guide guide, GuideProfileRequest request) {
         guide.setImageFocusX(imageFocus(request.getImageFocusX(), guide.getImageFocusX()));
         guide.setImageFocusY(imageFocus(request.getImageFocusY(), guide.getImageFocusY()));
+        guide.setImageFocusZoom(imageZoom(request.getImageFocusZoom(), guide.getImageFocusZoom()));
     }
 
     private static Integer imageFocus(Integer value, Integer current) {
@@ -761,6 +764,17 @@ public class GuideService {
             throw new IllegalArgumentException("Image position must be between 0 and 100");
         }
         return value;
+    }
+
+    private static Integer imageZoom(Integer value, Integer current) {
+        if (value == null) {
+            return current == null ? 100 : current;
+        }
+        if (value < 100 || value > 200) {
+            throw new IllegalArgumentException("Image zoom must be between 100 and 200");
+        }
+        int snapped = Math.round(value / 5.0f) * 5;
+        return Math.min(200, Math.max(100, snapped));
     }
 
     private static String blank(String value) {

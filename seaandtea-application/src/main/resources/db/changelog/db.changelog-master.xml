@@ -31,4 +31,5 @@
     <include file="023-app-schema.xml" relativeToChangelogFile="true"/>
     <include file="024-shop-catalog.sql" relativeToChangelogFile="true"/>
     <include file="025-guide-image-focus.xml" relativeToChangelogFile="true"/>
+    <include file="026-guide-image-zoom.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

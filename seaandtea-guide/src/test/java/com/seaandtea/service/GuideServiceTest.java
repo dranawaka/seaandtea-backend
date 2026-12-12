@@ -397,11 +397,13 @@ class GuideServiceTest {
         when(guideRepository.save(any(Guide.class))).thenAnswer(invocation -> invocation.getArgument(0));
         testRequest.setImageFocusX(20);
         testRequest.setImageFocusY(80);
+        testRequest.setImageFocusZoom(113);
 
         GuideProfileResponse response = guideService.updateGuideProfile(4L, testRequest);
 
         assertEquals(20, response.getImageFocusX());
         assertEquals(80, response.getImageFocusY());
+        assertEquals(115, response.getImageFocusZoom());
     }
 
     @Test
